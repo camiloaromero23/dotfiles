@@ -33,11 +33,11 @@ backgroundOpacity = 0.0
 fullWidth = false
 fullWidthNotchMode = "splitAroundNotch"
 height = 28.0
-hideEmptyWorkspaces = true
+hideEmptyWorkspaces = false
 hoverPreviewsEnabled = false
 inactiveIconOpacity = 0.5
 notchActiveZoneWidth = 100.0
-notchMode = "splitActiveLeft"
+notchMode = "off"
 notificationBadges = "dot"
 position = "overlappingMenuBar"
 reserveLayoutSpace = false
@@ -53,18 +53,11 @@ windowLevel = "status"
 yOffset = 3.0
 
 [[profiles.default.monitorBarOverrides]]
-hideEmptyWorkspaces = false
-id = "D63C9479-8A7D-4546-9610-0A9F57F3A6B0"
-monitorDisplayUUID = "3BFA3999-B471-43D8-951F-4206CB0A2B78"
-monitorName = "DELL P2723QE"
-notchMode = "off"
-
-[[profiles.default.monitorBarOverrides]]
-hideEmptyWorkspaces = false
-id = "5CBE31DF-4E52-4CA0-8121-84D05A74807C"
-monitorDisplayUUID = "7370C475-5BF4-4A36-A5D6-08E38616E5C8"
-monitorName = "LG ULTRAGEAR+"
-notchMode = "off"
+hideEmptyWorkspaces = true
+id = "95D95287-115D-416F-8DA9-871D0F547B0E"
+monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230"
+monitorName = "Built-in Retina Display"
+notchMode = "splitActiveLeft"
 
 [weather]
 city = "Bogotá"
