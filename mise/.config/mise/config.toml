@@ -5,6 +5,6 @@ go = "latest"
 neovim = "nightly"
 node = "lts"
 opencode = { version = "latest", allow_builds = ["@opencode/cli"] }
-pi = "latest"
+pi = { version = "latest", minimum_release_age = "0s" }
 rust = "latest"
 uv = "latest"
