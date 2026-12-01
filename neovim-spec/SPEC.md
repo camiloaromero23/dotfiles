@@ -69,6 +69,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | leader / local leader | Space |
 | indent | 2 spaces: `tabstop`, `shiftwidth`, `softtabstop` 2, `expandtab`, `smartindent` |
 | `signcolumn` | always on |
+| `number` / `relativenumber` | both on — the cursor line shows its absolute number, the others their distance from it |
 | `laststatus` | 3 — one global statusline |
 | `scrolloff` / `sidescrolloff` | 8 / 8 |
 | `updatetime` / `timeoutlen` | 50 / 250 |
