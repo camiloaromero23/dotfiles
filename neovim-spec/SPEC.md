@@ -1,0 +1,340 @@
+# Neovim configuration spec
+
+Camilo's Neovim setup: **what** exists and **why**, never how — the Lua is the agent's job.
+
+The target is `vim.pack`, Neovim's built-in plugin manager: no distribution, no third-party manager, no imported config layer, no bootstrap. Servers start with `vim.lsp.enable`, configured per server in `after/lsp/<name>.lua`; messages and the command line are the built-in `ui2`; reloading is `:restart`. It needs Neovim 0.12 or newer (0.1). The config root is `~/dotfiles/neovim-spec/.config/nvim-spec/`, symlinked to `~/.config/nvim-spec` and run as `NVIM_APPNAME=nvim-spec nvim` (8.4), beside the existing config in `~/.config/nvim`, reference only: nothing is imported from it.
+
+It is **agent input, not a tutorial**: implement the step you are named, nothing else.
+
+A value below is decided today or marked as chosen in the step that introduces it; new features are separate named steps, one keymap each.
+
+## How to use this with an agent
+
+- Name one step. The agent implements **only** that step and adds nothing beyond it.
+- Self-checks, nothing more: `NVIM_APPNAME=nvim-spec nvim --headless +qa` (starts without errors) and `:verbose map <key>` (mapping exists at the expected key).
+- No test projects, no UI driving: the human verifies behavior after a reload.
+- Human loop: `:wa` (unsaved buffers block a restart; `:restart +qall!` discards them instead), `:restart`, verify by hand, review and commit in the dotfiles repo.
+- Run the agent in a separate terminal, never in a `:terminal` buffer — `:restart` kills it.
+- After a step that adds a plugin, `vim.pack` reports a pending install; confirm it.
+
+## 0. Prerequisites
+
+### 0.1 Neovim
+
+- 0.12 or newer: that is where `vim.pack`, `vim.lsp.enable`, `after/lsp/<name>.lua`, `ui2` and `:restart` land.
+- Nightly, installed by mise: the one deliberately unpinned input beside the pinned plugin revisions, bought for early access to those built-ins.
+- `Verify:` run `:help vim.pack` and `:lua =vim.version()` before the first step; if either fails, the stack is unavailable and the step stops.
+
+### 0.2 CLI tools
+
+| Tool | Role |
+| --- | --- |
+| git | fetches the plugin revisions `vim.pack` installs; holds the config repo |
+| tree-sitter CLI + C compiler | builds parsers from source on the treesitter `main` branch |
+| curl and tar | parser and prebuilt-binary downloads |
+| Node.js + npm | installs most servers and formatters; runs the JS debug adapter |
+| ripgrep | backs text search, including the `.env` picker |
+| fd | not named in any file of this config; the primary file finder is fff, which walks the filesystem itself. Needed only if a kept picker shells out to it — decided in that step |
+| lazygit | the git UI (6.3) |
+| git-delta | diff renderer inside lazygit and picker previews |
+| stylua | formats the config's own Lua (1.1) |
+
+### 0.3 Font
+
+- No Nerd Font is installed and none is required: the terminal renders the Nerd Font glyphs itself.
+- The icons in the statusline, bufferline, completion menu and signs come from that terminal layer, not from a font installed on the host.
+- `Why:` the glyphs are already drawn by the terminal, so a host font would add an install prerequisite and change nothing on screen.
+
+### 0.4 Git
+
+- `~/dotfiles/neovim-spec/` holds this spec and the config together: one commit carries a behavior with the plugin revisions it needs; nothing generated belongs in either tree, and scratch and local-data paths stay ignored.
+- `~/.config/nvim` is its own git repository, read-only: read its files, never edit them.
+
+## 1. Foundation
+
+### 1.1 Layout
+
+- `init.lua` is the entry point: it loads the option, keymap, autocmd and plugin modules and nothing else.
+- `vim.pack` manages plugins: no manager to clone, no bootstrap step from a fresh machine to a working config (`Verify:` `:help vim.pack`).
+- One file per concern — options, keymaps, autocmds, LSP helpers, user icons — and plugins grouped by topic under `lua/plugins/`.
+- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `web_utils`, `diagnostics`, `dap`, `bufferline`, `fff`, `harpoon`, `which-key`, `icons`, `todos`, `test`, `silicon`, `outline`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `supermaven`, `grug`, `bullets`, `ghostty`. The outline plugin stays configured with keymaps disabled.
+- stylua owns Lua formatting: 2 spaces, 120 columns, no call parentheses. Every plugin resolves to one revision recorded beside this spec, so a rebuild elsewhere reproduces the set; file name and format are the implementation's choice (`Verify:` `:help vim.pack`).
+- `Why:` one file per concern keeps a step's diff small and reviewable.
+- Do not restructure this layout unless a step says so.
+
+### 1.2 Options
+
+| Setting | Value |
+| --- | --- |
+| leader / local leader | Space |
+| indent | 2 spaces: `tabstop`, `shiftwidth`, `softtabstop` 2, `expandtab`, `smartindent` |
+| `signcolumn` | always on |
+| `laststatus` | 3 — one global statusline |
+| `scrolloff` / `sidescrolloff` | 8 / 8 |
+| `updatetime` / `timeoutlen` | 50 / 250 |
+| `undofile` | on |
+| `hlsearch` | off |
+| `whichwrap` | extended to `<,>,[,],h,l` |
+| `fillchars` | custom fold and diff glyphs |
+| `.env.*` filetype | `dotenv` |
+| spell | `en` and `es` |
+| snacks animations | off |
+
+- `Why:` `updatetime` 50 makes hover and blame react immediately; `timeoutlen` 250 keeps sequenced mappings from feeling sticky.
+
+### 1.3 Core keymaps
+
+| Keys | Action |
+| --- | --- |
+| `jk`, `kj`, `jj` | escape from insert |
+| `<leader>w` | save |
+| `<leader>q` / `<leader>Q` | quit, asking before discarding changes / hard quit |
+| Alt+arrows | resize windows, 2 cells per press |
+| `<C-q>` | toggle the quickfix list, normal mode only |
+| `<C-d>`, `<C-u>`, `n`, `N` | scroll or jump keeping the cursor centered |
+| `J` | join lines without moving the cursor |
+| `dh`, `dl` | diff mode: take the left / right version |
+| `<leader>8` | pre-fill a whole-file replace for the word under the cursor |
+| `<leader>p` (visual) | paste without clobbering the yank register |
+| `<leader>/` | toggle a comment, normal and visual |
+
+- `Why:` `<leader>/` for comments keeps `gc` free for operators.
+- This table lists the core mappings that exist today; plugin mappings live in that plugin's section. Nothing arrives from anywhere else, and `<leader>qq` is not defined.
+- A step that introduces a mapping names its key there and adds its row in the same step.
+- Do not add a keymap no step names; check for a clash with `:verbose map <key>` first.
+
+### 1.4 Buffers and windows
+
+- `<leader>c` deletes the current buffer; `<leader>bw` deletes every **other** buffer; `<leader>bf` picks a buffer.
+- `<C-hjkl>` navigates windows and is tmux-aware: at a window edge the same keys move between tmux panes; terminal mode uses the same four keys.
+- `Why:` tmux-aware navigation means one mental model inside and outside Neovim.
+
+### 1.5 Autocmds and user commands
+
+- The only custom autocmd group refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3). One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
+
+### 1.6 Restarting the config
+
+- `:restart` reloads and restores windows, tabs and buffers: the target's reload path. No key triggers it today.
+- Binding it is a step of its own. The article uses `ZR`, at the cost of open-all-folds, which Treesitter folding (4.1) needs.
+
+## 2. Look & feel
+
+### 2.1 Colorscheme
+
+- Catppuccin `mocha`, with auto-integrations so plugins pick up its highlights. Custom highlight overrides cover blink, diagnostic virtual text and floats, picker chrome, and Supermaven suggestions; the diagnostic ones make virtual text italic and borderless, reading as annotation, not a box.
+
+### 2.2 Icons
+
+- `mini.icons` is the single icon source, with per-file and per-extension overrides for fonts, dotfiles and test files.
+- A separate table in `lua/config/user/icons.lua` is the app-wide icon vocabulary, consumed by lualine, gitsigns, snacks and bufferline.
+- `Why:` two sources, one purpose each: `mini.icons` answers "which icon for this file", the user table "which icon for this UI element".
+
+### 2.3 Statusline
+
+- lualine, one global bar (`laststatus` 3), hidden on the starter page. Left: git branch, project root name, diagnostic counts, filetype icon, pretty path.
+- Right: recording state, the last command-line/message state, dap session status when one exists, `line:column`. Far right: `percent/lines` on a colored block, palette from catppuccin when available.
+
+### 2.4 Bufferline
+
+- Buffers are shown in `bufferline.nvim`, visible even for a single buffer. Tab width 21, modified marker `●`, close icon, truncation markers on both ends.
+- Each tab carries a diagnostics indicator; panel buffers get named offsets, so the explorer, undotree, diff view and lazygit read as sidebars.
+
+### 2.5 Floats and messages
+
+- Messages and the command line are the built-in `ui2`: no plugin wraps or replaces it, which is what keeps it built-in. The config styles `ui2`'s own message float itself — a rounded border over the message text it already renders — rather than installing anything over it.
+- Every custom float is rounded — gitsigns preview, blink documentation and menu, the custom LSP hover, diagnostic floats — with LSP documentation taking the rounded border messages get. The custom LSP hover float is separate, not a `ui2` wrapper: capped at **12 rows × 77 columns** and focusable (5.7).
+- `Why:` a capped hover keeps the cursor context visible instead of covering the buffer.
+
+### 2.6 Indentation and delimiters
+
+- Indent guides come from snacks with a thin `▏`, animation and scope highlight off; rainbow delimiters use a global strategy, a tsx-specific query and a 3-color cycle.
+
+## 3. Navigating
+
+### 3.1 File finding
+
+- `<leader>sf` finds files through fff, in an 85% × 80% window, preview right, prompt at the bottom; the snacks finder on the same key stays off while fff is primary.
+
+### 3.2 Grep
+
+- `<leader>st` live-greps through fff, `<leader>sz` greps in fuzzy+plain mode, `<leader>*` greps the word under the cursor; the snacks equivalents are off. `<leader>r` is project-wide search-and-replace through grug-far, pre-filled with the current file extension as filter.
+- `Why:` grug-far shows the full result set as editable text, which is what makes a bulk replace reviewable before applying it.
+
+### 3.3 Pickers
+
+- One custom layout derived from telescope: results above, input below, preview right, 85% wide × 80% tall.
+- Inventory: help, highlights, man pages, recent files, registers, keymaps, commands, colorschemes, `.env*` files, other files in the same directory, the file explorer, notes in the Obsidian folder.
+- LSP-aware: buffer diagnostics, workspace diagnostics, document symbols, workspace symbols, quickfix list.
+- `Why:` one picker surface with one layout beats one layout per plugin.
+
+### 3.4 File explorer
+
+- `mini.files` opens with `<leader>-` from the current file; navigation is `L` / `H` / `-` / `<CR>`, and the buffer syncs with `<leader>w`. It is primary: a snacks explorer also exists and stays secondary unless a step says otherwise.
+- Renames go through `Snacks.rename`, so the LSP updates imports and the edits are written automatically.
+- `Why:` the rename hook is the whole value of an in-editor explorer for a TypeScript codebase.
+
+### 3.5 Marks and history
+
+- Harpoon: add with `<leader>ha`, menu with `<leader>hm`, jump to slots 1–4 with `<leader>hq` / `hw` / `he` / `hr`; it also carries daily-note shortcuts `<leader>hs` yesterday, `<leader>hd` today, `<leader>hf` tomorrow.
+- Undo history is `<leader>u` via undotree.
+
+### 3.6 Word jumps
+
+- `]]` and `[[` jump to the next and previous occurrence of the word under the cursor — the article's keys, confirmed in that step.
+
+## 4. Syntax
+
+### 4.1 Treesitter
+
+- nvim-treesitter tracks the `main` branch; highlighting, indent and folding are all enabled, defined by this config itself. Folds come from Treesitter via `foldmethod=expr` and a foldexpr, with customized glyphs.
+- Parsers install on demand: a `FileType` autocmd starts highlighting and Treesitter indent when a parser exists. The installed set is decided at runtime; read it with `:checkhealth nvim-treesitter`, never from this document.
+- `Why:` install parsers on demand; a fixed parser list is a startup and disk cost with no benefit for languages never opened.
+
+### 4.2 Injections
+
+- One local query extension adds GraphQL highlighting inside ECMAScript template strings, for a `/* gql */` marker and a `#graphql` prefix; it is `; extends`-scoped, so upstream queries survive.
+
+### 4.3 Colors and todos
+
+- `nvim-highlight-colors` paints hex, short hex, rgb, hsl, CSS variables, named colors and Tailwind classes as background.
+- TODO/FIXME highlighting exists with its keymaps disabled.
+
+### 4.4 Markdown authoring
+
+- `render-markdown` renders markdown and codecompanion buffers in place. Bullet continuation and renumbering for markdown, text and gitcommit.
+
+### 4.5 Structural editing
+
+- `mini.surround` with `sa` / `sd` / `sr` / `sf` / `sF` / `sh`; `mini.pairs` and `mini.ai` with their defaults.
+- `treesj` splits and joins nodes with `<space>j`; `template-string` converts between quotes and template strings in TS/JS files.
+- `Why:` these are the edits an agent's diff most often needs fixed by hand: a wrapped argument, a stray pair, a joined object literal.
+
+## 5. Code smarts
+
+### 5.1 Language servers
+
+- Mason installs servers and formatters. No auto-update: servers move only when a step moves them.
+- **Thirteen languages, each with a working server:** astro, docker, git, go, json, markdown, rust, sql, svelte, tailwind, toml, typescript (with `tsc`), yaml. Which server serves which language is the implementation's choice unless this spec names one.
+- Named: typescript is `vtsls`, markdown is `markdown-oxide`, and `denols` is rooted on `deno.json` / `deno.jsonc` so it only takes over Deno projects.
+- **Beyond the languages:** the `black` Python formatter, prettier (5.5), ESLint linting (5.6), neotest with its Vitest adapter (5.8), Supermaven completion (7.1), and the JS debug adapter on `node`. Every attached server is told the client supports file renames.
+- `Why:` one TypeScript server with the workspace SDK makes source definitions and organize-imports work; two servers on one buffer fight.
+
+### 5.2 Diagnostics
+
+- Underline plus virtual text, severity sorted, `update_in_insert` **on** (live feedback while typing), focusable rounded float, message code appended.
+- Gutter signs plus `numhl`, so the line number is colored by the worst diagnostic on it.
+- `<leader>lj` / `<leader>lk` jump with a float; `<leader>lq` sends buffer diagnostics to quickfix.
+- `Why:` `numhl` keeps the diagnostic gutter readable without widening the sign column.
+
+### 5.3 Per-server settings
+
+- Every server's settings live in `after/lsp/<name>.lua`, one server per file — built in on this Neovim (`Verify:` `:help vim.lsp.enable`); move one server at a time and re-check after each.
+- `vtsls`: workspace TypeScript SDK, symbols movable between files, inlay hints capped at 30 characters, server-side fuzzy completion on. Extra keys: `gD` source definition, `gR` file references, `<leader>lo` organize imports, `<leader>lv` pick the TS version.
+- `cssls` ignores unknown at-rules in css/less/scss and supports single files; `markdown_oxide` gets the completion client's LSP capabilities plus dynamic watched-file registration, so it can create unresolved notes.
+- Inlay hints are on globally and toggleable; code lenses off globally, with the markdown exception in 1.5.
+
+### 5.4 Completion
+
+- blink.cmp. Release tags are allowed, but each still resolves to a single recorded revision (1.1).
+- Enter accepts, `<C-space>` shows documentation, `<C-j>` / `<C-k>` move the selection, Tab / S-Tab walk snippets first. The menu is rounded, with Treesitter highlighting and codicon kind icons; documentation opens with no delay.
+- Command-line completion is on with ghost text, and `<C-j>` / `<C-k>` cycle entries there.
+- `preselect = false` and `auto_insert = true`: no item preselected, the first match inserted automatically.
+- `Why:` `preselect = false` with `auto_insert = true` means typing never gets stuck on an unwanted first candidate.
+
+### 5.5 Formatting
+
+- Format-on-save is **off**; `<leader>lf` formats the buffer on demand, forced without a matching formatter.
+- conform formats JS/TS/JSX/TSX/markdown with `oxfmt` first; prettier runs only as the project-level fallback, when the project configures it. `black` is enabled for Python.
+- Mason installs those formatters plus `stylua`, which formats the config's own Lua (1.1); it deliberately skips `rustfmt`, because rustup owns it.
+
+### 5.6 Linting and type checking
+
+- `nvim-lint` runs markdownlint with `MD013` disabled; ESLint linting is on, configured by this config itself.
+- `tsc.nvim` runs a project type check on `<leader>lt`.
+- `Why:` a full `tsc` pass catches what per-file diagnostics cannot: cross-module type regressions.
+
+### 5.7 LSP keymaps
+
+- `K` is a custom multi-client hover: every attached server is queried, results listed with client names when there is more than one, an open float focused.
+- `<leader>la` code action, `<leader>ll` code lens, `<leader>lr` rename; `gd` and its siblings belong to this config's keymap set too — nothing above supplies them — checked with `:verbose map gd`.
+
+### 5.8 Tests and debugging
+
+- neotest with a Vitest adapter; `nvim-dap` with a `pwa-node` adapter on `localhost` and "Launch file" / "Attach" configurations for JS/TS. The statusline's dap segment reads session state (2.3), so a dap step keeps it working.
+
+## 6. Git
+
+### 6.1 Signs and blame
+
+- Gitsigns signs reuse the shared icon vocabulary; word diff is off, untracked files are attached, previews are rounded. Inline blame is **always on**, with author, relative time and summary, and "Not Commited Yet" for uncommitted lines.
+
+### 6.2 Hunk keymaps
+
+| Keys | Action |
+| --- | --- |
+| `<leader>gj` / `<leader>gk` | next / previous hunk |
+| `<leader>gp` | preview the hunk |
+| `<leader>gr` / `<leader>gR` | reset the hunk / reset the buffer |
+| `<leader>gs` / `<leader>gu` | stage the hunk / undo the stage |
+| `<leader>gl` | blame the line |
+
+### 6.3 Changed files and lazygit
+
+- `<leader>gb` is the branch picker, defined once.
+- `<leader>go` lists changed files; Tab stages from inside the picker.
+- `<leader>lg` opens lazygit in a float, configured with `configure = false` so lazygit reads its own config from outside Neovim.
+- Exactly one lazygit mapping exists: `<leader>lg`. There is no second key for the same action.
+
+### 6.4 Side-by-side diff and history
+
+- A key chosen in that step toggles a side-by-side diff view of the change set, with per-file and repo history beside it.
+- A key chosen in that step toggles an in-file diff overlay in the buffer, and the same step adds the `]c` / `[c` hunk jumps.
+
+### 6.5 Commit links
+
+- A key chosen in that step copies a GitHub URL for the current line or selection.
+
+## 7. AI
+
+### 7.1 Inline completion
+
+- Supermaven, accept with `kk` in insert mode, logging off. Its suggestion highlight is deliberately `Comment`, so ghost text stays quiet.
+
+### 7.2 One ghost-text source
+
+- Exactly one ghost text source at a time — Supermaven — and no AI source in the completion menu. Two overlapping ghost texts is a known annoyance; do not add a second source without a step.
+
+### 7.3 Agent clients
+
+- No Copilot-compatible agent client runs inside Neovim; the agent lives in its own terminal. One added by a step must not collide with `kk` (7.1) or `kj` / `jk` / `jj` (1.3).
+
+## 8. Agentic coding workflow
+
+### 8.1 Path to the clipboard
+
+- `<leader>yf` copies the current file path **relative to cwd** to the system clipboard and confirms with a notification.
+- `Why:` a pasted relative path pins the agent to one file; a whole-file paste costs context and invites unrelated edits.
+
+### 8.2 Paths and selection
+
+- A sibling key, chosen in that step, copies the same path with a `#L<line>` suffix so the prompt points at one line; a second sibling copies the **absolute** path, same suffix.
+- In visual mode, a key chosen in that step copies the selection as a Markdown code block carrying the filename and line attributes.
+- `package-info` keeps inline versions in `package.json` buffers and maps `<leader>Dt`, `<leader>Du`, `<leader>Dd`, `<leader>Di` and `<leader>Dp` there; it adds no float of its own.
+- A step of its own opens `package.json` in a centered float, 80% of the screen, closed with `q` or `Esc`. The key is chosen in that step.
+
+### 8.3 The loop this spec assumes
+
+1. Human writes or edits one step in this file.
+2. Keep that step small enough that its diff can be read in one sitting.
+3. Agent implements only that step in `~/dotfiles/neovim-spec/.config/nvim-spec/`.
+4. Agent self-checks: `NVIM_APPNAME=nvim-spec nvim --headless +qa`, `:verbose map <key>`.
+5. Human: `:wa`, reload, verify behavior, review the diff.
+6. Human commits in the dotfiles repo, where both the step and the config live.
+
+### 8.4 Opening this spec
+
+- The fish configuration defines an `nvim-spec` abbreviation that runs `NVIM_APPNAME=nvim-spec nvim` — the ordinary binary with one variable in front of it, no wrapper script.
+- `NVIM_APPNAME=nvim-spec` derives every root from the appname: config from `~/.config/nvim-spec` (symlinked to `neovim-spec/.config/nvim-spec`), data from `~/.local/share/nvim-spec`, state from `~/.local/state/nvim-spec`.
+- That instance grows out of this spec and runs beside — never on top of — `~/.config/nvim`. The two never share config, plugin data or shada, and the old config stays as long as wanted.
+- Open this file inside that instance, so the step and the config implementing it sit in one editor.

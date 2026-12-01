@@ -1,0 +1,1 @@
+-- Autocmds and user commands arrive with SPEC.md step 1.5; this file is intentionally empty until then.
