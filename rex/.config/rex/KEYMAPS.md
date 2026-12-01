@@ -18,7 +18,7 @@ mappings are listed below.
 
 | File | Holds |
 | --- | --- |
-| `init.lua` | Prefix, resize mode, reload, tab, pane, split, panel, and palette keys. It ends its session section with `require("rex_session_manager").setup(PREFIX, { shell = "/opt/homebrew/bin/fish" })`, then `require("sessions").setup(PREFIX)`. |
+| `init.lua` | Prefix, resize mode, reload, tab, pane, split, panel, palette, and settings keys, and the Option key toggle (`toggle_option_key`). It ends its session section with `require("rex_session_manager").setup(PREFIX, { shell = "/opt/homebrew/bin/fish" })`, then `require("sessions").setup(PREFIX)`. |
 | `sessions.lua` | The native session picker (`Ctrl+X`), the new/rename/close keys, and the project keys bound to the bridge's `jump_project`. |
 | `sessions/` | One JSON file per project preset: `{"name": ..., "tabs": [{"cwd": ..., "run": ...}]}`. `name` is what the keys and `jump_project` use, so it is unique across files; the file name is only for humans. |
 | `rex_session_manager.lua` | Written by `rex-session-manager init`; do not edit, run `init` again after the binary moves. The bridge runs the binary with `rex.exec`, always passing `--sessions-dir <this directory>/sessions`, `--marks-dir <HOME>/.local/state/rex-session-manager`, and `--shell /opt/homebrew/bin/fish` (from `setup`), decodes its JSON, and queues `session.select` after a jump. Its `setup` registers `session_manager`, `jump_project`, `mark_session`, `marks_menu`, and `jump_mark`, and binds `s` / `Ctrl+S` / `Ctrl+K` / `Ctrl+W` / `Ctrl+D`, `Ctrl+H` `a` / `Ctrl+H` `m` / `Ctrl+H` `Ctrl+M`, and `q` `w` `e` `r`. It asks with `rex.ui.pick` and acts on the answer. |
@@ -104,6 +104,7 @@ the focused program.
 | `b` | Toggle sidebar | Herdr `toggle_sidebar` |
 | `Shift+/` (`?`) | Command palette | Herdr `help` (closest client action) |
 | `Shift+S` | Settings | Herdr `settings` (moved) |
+| `Shift+O` | Toggle the Option key between composing characters and the left key sending Alt | User addition |
 
 Only three project keys are bound: `,`, `n`, and `-`. `q`, `w`, `e`, and `r`
 are marks keys 1-4, not project jumps, so `finaipro` and `sql-finaipro` (whose
@@ -292,6 +293,39 @@ confirmed) removes every mark holding it; closing a session inside Rex itself
 (`Shift+D` or the native picker) leaves the mark in place, and the next jump
 recreates the session from its preset and records the new ID.
 
+## Option key toggle
+
+The Option key either composes characters (`Option+e` makes `é`) or sends Alt,
+and macOS can also send Alt from the left key only, or the right key only. That
+is a client setting, not a keymap, and Rex exposes it as the client action
+`client.setting.terminal.keyboard.option`, whose `value` takes `automatic`,
+`composes_characters`, `sends_alt`, `left_sends_alt`, and `right_sends_alt`, and
+moves to the next choice when it gets none.
+
+`Ctrl+A` then `Shift+O` runs `toggle_option_key`, defined in `init.lua`. It moves
+between two of those choices, composing characters and the left key sending Alt:
+
+| Current behavior | After `Shift+O` |
+| --- | --- |
+| Composes characters | Left Option sends Alt |
+| Left Option sends Alt | Composes characters |
+| Anything else (`automatic`, right key, never set) | Left Option sends Alt |
+
+The setting action cannot report its current choice, so the toggle reads the
+preference the setting itself writes, `Workspace.terminalOptionKeyBehavior`, and
+asks the client for the other choice. macOS stores the composing choice as
+`composesText` and the left key sending Alt as `leftActsAsAlt`; the other three
+choices' stored values land on the "anything else" row above, so a third state
+never traps the toggle.
+
+The action asks an app client to perform the setting through `client.perform`,
+targeting the app showing the session the key was pressed in, and falling back to
+the only connected app client. With no app client connected, it fails with
+`toggle Option key found no Rex app to act on`. It reads the preference with
+`/usr/bin/defaults`, so `defaults read com.superlogical.rex
+Workspace.terminalOptionKeyBehavior` always shows the state the next press acts
+on.
+
 ## Resize mode
 
 Enter with `rex do client.mode.enter name=resize`; there is no dedicated
@@ -339,6 +373,10 @@ at all.
 
 ## Notes
 
+- The Option key toggle needs `Workspace.terminalOptionKeyBehavior` readable in
+  the server's environment, and at least one Rex app client connected. It is the
+  only shortcut here that reads a macOS preference, because the settings action
+  that changes it cannot report the current choice.
 - Rex resolves the client's defaults, then this file, then shortcuts saved in
   the app itself. A shortcut saved with **Change Shortcut…** wins over this
   file.
@@ -356,6 +394,15 @@ rex-session-manager menu projects                   # presets the binary sees
 
 The Lua tests were removed by request; the binary's unit and CLI tests
 (`cargo test`) cover the session logic. The config check validates loading only.
+
+The Option key toggle is checked by running it, not by pressing it, and by
+putting the setting back:
+
+```bash
+defaults read com.superlogical.rex Workspace.terminalOptionKeyBehavior
+rex do toggle_option_key            # composesText or leftActsAsAlt
+rex do toggle_option_key            # the other one
+```
 
 For a visual check, close the picker, reload with `Ctrl+A` then `Shift+R`, and
 reopen it. Check cancellation against disposable sessions; only test confirmed

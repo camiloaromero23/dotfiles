@@ -92,3 +92,88 @@ rex.bind(PREFIX .. ">b", "client.sidebar.toggle")
 -- prefix+Shift+S.
 rex.bind(PREFIX .. ">shift+/", "client.palette.toggle")
 rex.bind(PREFIX .. ">shift+s", "client.settings")
+
+-- The Option key either composes characters or sends Alt, and which it does is
+-- a client setting, not a keymap: `client.setting.terminal.keyboard.option`
+-- takes automatic, composes_characters, sends_alt, left_sends_alt, and
+-- right_sends_alt, and moves to the next choice when it gets none. It cannot
+-- report the current choice, so this toggle reads the preference the setting
+-- writes and asks the client for the other of the two choices below.
+local OPTION_KEY_ACTION = "client.setting.terminal.keyboard.option"
+local OPTION_KEY_PREFERENCE = "Workspace.terminalOptionKeyBehavior"
+local DEFAULTS = "/usr/bin/defaults"
+
+-- Read the choice the setting wrote, or nil when the preference is absent or
+-- unreadable and the fallback applies.
+local function option_key_preference()
+  local result = rex.exec({ DEFAULTS, "read", "com.superlogical.rex", OPTION_KEY_PREFERENCE })
+  if type(result) ~= "table" or result.code ~= 0 then
+    return nil
+  end
+  return (tostring(result.stdout or ""):gsub("%s+$", ""))
+end
+
+local function option_key_value(current)
+  -- macOS stores the composing choice as composesText and the left key
+  -- sending Alt as leftActsAsAlt. Anything else (automatic, the right key
+  -- sending Alt, or no preference yet) goes to the left key sending Alt, the
+  -- change a fresh install can show.
+  if current == "leftActsAsAlt" then
+    return "composes_characters"
+  end
+  return "left_sends_alt"
+end
+
+-- The app client showing the session the key was pressed in, so a Mac with
+-- more than one Rex app connected still toggles the one in front of the user.
+-- Without an attached client, the only connected app client is taken.
+local function option_key_client(ctx)
+  local session_id = ctx ~= nil and ctx.session_id or nil
+  local function app_clients(query)
+    local listed, list_error = rex.call("client.list", query)
+    if type(listed) ~= "table" then
+      error("toggle Option key could not list the Rex clients: " .. tostring(list_error), 0)
+    end
+    return listed.clients or {}
+  end
+
+  local clients = {}
+  if session_id ~= nil then
+    clients = app_clients({ kinds = { "app" }, session_id = session_id })
+  end
+  if #clients == 0 then
+    clients = app_clients({ kinds = { "app" } })
+  end
+  if #clients == 1 then
+    return clients[1].client_id
+  end
+  if #clients == 0 then
+    error("toggle Option key found no Rex app to act on", 0)
+  end
+  local labels = {}
+  for _, client in ipairs(clients) do
+    labels[#labels + 1] = tostring((client.info or {}).label or client.client_id)
+  end
+  error("toggle Option key found more than one Rex app to act on: " .. table.concat(labels, ", "), 0)
+end
+
+rex.action{
+  name = "toggle_option_key",
+  title = "Toggle Option Key",
+  description = "Switch the Option key between composing characters and the left key sending Alt.",
+  category = "Settings",
+  keywords = "option alt meta compose accents special characters left",
+  run = function(ctx)
+    local value = option_key_value(option_key_preference())
+    local performed, perform_error = rex.call("client.perform", {
+      client_id = option_key_client(ctx),
+      action = OPTION_KEY_ACTION,
+      args = { value = value },
+    })
+    if type(performed) ~= "table" then
+      error("toggle Option key failed: " .. tostring(perform_error), 0)
+    end
+    return { option_key = value }
+  end,
+}
+rex.bind(PREFIX .. ">shift+o", "toggle_option_key")
