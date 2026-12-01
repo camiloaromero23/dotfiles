@@ -95,3 +95,48 @@ vim.keymap.set('x', '<leader>p', '"_dP', { desc = 'Paste over the selection, kee
 -- Comments go through Neovim's built-in gcc / gc operator, which stays free for operators.
 vim.keymap.set('n', '<leader>/', 'gcc', { desc = 'Toggle comment on the line', remap = true })
 vim.keymap.set('x', '<leader>/', 'gc', { desc = 'Toggle comment on the selection', remap = true })
+
+-- Window navigation with <C-hjkl>, also in terminal mode so the same keys work inside a terminal buffer.
+vim.keymap.set({ 'n', 't' }, '<C-h>', '<Cmd>wincmd h<CR>', { desc = 'Go to the window on the left' })
+vim.keymap.set({ 'n', 't' }, '<C-j>', '<Cmd>wincmd j<CR>', { desc = 'Go to the window below' })
+vim.keymap.set({ 'n', 't' }, '<C-k>', '<Cmd>wincmd k<CR>', { desc = 'Go to the window above' })
+vim.keymap.set({ 'n', 't' }, '<C-l>', '<Cmd>wincmd l<CR>', { desc = 'Go to the window on the right' })
+
+-- Deleting is never forced: a buffer with unsaved changes refuses instead of losing work.
+vim.keymap.set('n', '<leader>c', '<Cmd>bdelete<CR>', { desc = 'Delete the current buffer' })
+
+-- Delete the other buffers one by one and report the ones that refused, so one unsaved buffer stops nothing.
+vim.keymap.set('n', '<leader>bw', function()
+  local current = vim.api.nvim_get_current_buf()
+  local kept = {}
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if buf ~= current and vim.bo[buf].buflisted and not pcall(vim.api.nvim_buf_delete, buf, { force = false }) then
+      table.insert(kept, vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ':t'))
+    end
+  end
+  if #kept > 0 then
+    vim.notify(string.format('Kept %d unsaved buffer(s): %s', #kept, table.concat(kept, ', ')), vim.log.levels.WARN)
+  end
+end, { desc = 'Delete every other buffer' })
+
+-- vim.ui.select is built in, so a later picker step upgrades this by overriding that function, no plugin here.
+vim.keymap.set('n', '<leader>bf', function()
+  local items = {}
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.bo[buf].buflisted then
+      local name = vim.api.nvim_buf_get_name(buf)
+      local label = name == '' and '[No Name]' or vim.fn.fnamemodify(name, ':~:.')
+      table.insert(items, { buf = buf, label = vim.bo[buf].modified and label .. ' [+]' or label })
+    end
+  end
+  vim.ui.select(items, {
+    prompt = 'Pick a buffer',
+    format_item = function(item)
+      return item.label
+    end,
+  }, function(item)
+    if item then
+      vim.api.nvim_set_current_buf(item.buf)
+    end
+  end)
+end, { desc = 'Pick a buffer' })

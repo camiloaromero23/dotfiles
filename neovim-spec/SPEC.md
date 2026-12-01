@@ -107,8 +107,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 1.4 Buffers and windows
 
 - `<leader>c` deletes the current buffer; `<leader>bw` deletes every **other** buffer; `<leader>bf` picks a buffer.
-- `<C-hjkl>` navigates windows and is tmux-aware: at a window edge the same keys move between tmux panes; terminal mode uses the same four keys.
-- `Why:` tmux-aware navigation means one mental model inside and outside Neovim.
+- `<C-hjkl>` navigates windows; terminal mode uses the same four keys.
 
 ### 1.5 Autocmds and user commands
 
