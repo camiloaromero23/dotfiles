@@ -1,1 +1,97 @@
--- Keymaps arrive with SPEC.md step 1.3; this file is intentionally empty until then.
+-- SPEC.md 1.3 core keymaps. Add nothing here without a step that names the key.
+
+-- Escape from insert without leaving the home row.
+vim.keymap.set('i', 'jk', '<Esc>', { desc = 'Escape to normal mode' })
+vim.keymap.set('i', 'kj', '<Esc>', { desc = 'Escape to normal mode' })
+vim.keymap.set('i', 'jj', '<Esc>', { desc = 'Escape to normal mode' })
+
+-- Saving and quitting. <leader>q refuses to lose unsaved changes; <leader>Q discards them.
+vim.keymap.set('n', '<leader>w', '<Cmd>write<CR>', { desc = 'Save the buffer' })
+vim.keymap.set('n', '<leader>q', '<Cmd>quit<CR>', { desc = 'Quit, refusing to discard changes' })
+vim.keymap.set('n', '<leader>Q', '<Cmd>quit!<CR>', { desc = 'Quit, discarding changes' })
+
+-- Window resizing, 2 cells per press.
+vim.keymap.set('n', '<M-Up>', '<Cmd>resize +2<CR>', { desc = 'Make the window 2 rows taller' })
+vim.keymap.set('n', '<M-Down>', '<Cmd>resize -2<CR>', { desc = 'Make the window 2 rows shorter' })
+vim.keymap.set('n', '<M-Right>', '<Cmd>vertical resize +2<CR>', { desc = 'Make the window 2 columns wider' })
+vim.keymap.set('n', '<M-Left>', '<Cmd>vertical resize -2<CR>', { desc = 'Make the window 2 columns narrower' })
+
+-- Quickfix: close the window when it is open, open it otherwise. An empty list opens an empty window.
+vim.keymap.set('n', '<C-q>', function()
+  if vim.fn.getqflist { winid = 0 }.winid ~= 0 then
+    vim.cmd 'cclose'
+  else
+    vim.cmd 'copen'
+  end
+end, { desc = 'Toggle the quickfix window' })
+
+-- Scrolling and searching keep the cursor centered. The rhs is unmapped, so the built-in key runs.
+vim.keymap.set('n', '<C-d>', '<C-d>zz', { desc = 'Scroll down and center the cursor' })
+vim.keymap.set('n', '<C-u>', '<C-u>zz', { desc = 'Scroll up and center the cursor' })
+vim.keymap.set('n', 'n', 'nzz', { desc = 'Next match, centered' })
+vim.keymap.set('n', 'N', 'Nzz', { desc = 'Previous match, centered' })
+
+-- Joining keeps the cursor in place: mark z restores it after the join moved it.
+vim.keymap.set('n', 'J', function()
+  vim.cmd('normal! mz' .. vim.v.count1 .. 'J`z')
+end, { desc = 'Join lines, keeping the cursor' })
+
+-- SPEC.md scopes dh/dl to diff mode: take the version from the closest diff window on one side, and do
+-- nothing when that side has none. Outside diff mode the built-in delete-left/right motion stays.
+local function diff_neighbour(side)
+  local current = vim.api.nvim_get_current_win()
+  local col = vim.fn.win_screenpos(current)[2]
+  local found, found_col = nil, nil
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    local win_col = vim.fn.win_screenpos(win)[2]
+    local on_side = side == 'left' and win_col < col or side == 'right' and win_col > col
+    local closer = found_col == nil
+      or side == 'left' and win_col > found_col
+      or side == 'right' and win_col < found_col
+    if win ~= current and vim.wo[win].diff and on_side and closer then
+      found, found_col = win, win_col
+    end
+  end
+  return found
+end
+
+vim.keymap.set('n', 'dh', function()
+  if vim.wo.diff then
+    local win = diff_neighbour 'left'
+    if win then
+      vim.cmd('diffget ' .. vim.api.nvim_win_get_buf(win))
+    end
+  else
+    vim.cmd('normal! ' .. vim.v.count1 .. 'dh')
+  end
+end, { desc = 'Diff mode: take the left version' })
+vim.keymap.set('n', 'dl', function()
+  if vim.wo.diff then
+    local win = diff_neighbour 'right'
+    if win then
+      vim.cmd('diffget ' .. vim.api.nvim_win_get_buf(win))
+    end
+  else
+    vim.cmd('normal! ' .. vim.v.count1 .. 'dl')
+  end
+end, { desc = 'Diff mode: take the right version' })
+
+-- Whole-file replace pre-filled for the word under the cursor: the cursor lands on the replacement
+-- text and nothing runs until Enter. No word under the cursor, no command line.
+vim.keymap.set('n', '<leader>8', function()
+  local word = vim.fn.expand '<cword>'
+  if word == '' then
+    return
+  end
+  local replacement = vim.fn.escape(word, '\\/&~')
+  local cmd = string.format('%%s/\\<%s\\>/%s/g', vim.fn.escape(word, '\\/.*$^~[]'), replacement)
+  local lefts = string.rep(vim.keycode '<Left>', vim.fn.strchars(replacement) + 2)
+  vim.api.nvim_feedkeys(vim.keycode(':' .. cmd) .. lefts, 'n', false)
+end, { desc = 'Pre-fill a whole-file replace for the word under the cursor' })
+
+-- Paste over a selection without clobbering the yank register.
+vim.keymap.set('x', '<leader>p', '"_dP', { desc = 'Paste over the selection, keeping the yank register' })
+
+-- Comments go through Neovim's built-in gcc / gc operator, which stays free for operators.
+vim.keymap.set('n', '<leader>/', 'gcc', { desc = 'Toggle comment on the line', remap = true })
+vim.keymap.set('x', '<leader>/', 'gc', { desc = 'Toggle comment on the selection', remap = true })
