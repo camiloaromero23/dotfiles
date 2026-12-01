@@ -2,6 +2,7 @@ tap "anomalyco/tap"
 tap "barutsrb/tap", trusted: { casks: ["omniwm"] }
 tap "camiloaromero23/tap", trusted: true
 tap "gentleman-programming/tap", "https://github.com/Gentleman-Programming/homebrew-tap", trusted: true
+tap "lumarylabsllc/tap", trusted: true
 tap "simplydanny/pass-extensions", trusted: true
 tap "zennotes/tap"
 # Improved shell history for zsh, bash, fish and nushell
@@ -168,6 +169,4 @@ cask "zed"
 cask "zen"
 # Keyboard-first, local-first Markdown notes with vim motions and live preview
 cask "zennotes/tap/zennotes", trusted: true
-go "cmd/go"
-go "cmd/gofmt"
 npm "@colbymchenry/codegraph"
