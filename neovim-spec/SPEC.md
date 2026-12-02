@@ -116,8 +116,9 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 1.6 Restarting the config
 
-- `:restart` reloads and restores windows, tabs and buffers: the target's reload path. No key triggers it today.
-- Binding it is a step of its own. The article uses `ZR`, at the cost of open-all-folds, which Treesitter folding (4.1) needs.
+- `:restart` reloads and restores windows, tabs and buffers: the target's reload path. An unsaved buffer blocks it, and `:restart +qall!` discards instead.
+- `ZR` is Neovim's own builtin key for `:restart`, so there is no binding step to write.
+- Open-all-folds is `zR`, untouched, which is what Treesitter folding (4.1) keeps.
 
 ## 2. Look & feel
 
