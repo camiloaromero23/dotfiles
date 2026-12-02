@@ -55,14 +55,81 @@ require("rex_session_manager").setup(PREFIX, { shell = "/opt/homebrew/bin/fish" 
 -- prefix. It binds keys to `jump_project`, registered just above.
 require("sessions").setup(PREFIX)
 
+-- The app client showing the session the key was pressed in, so a Mac with
+-- more than one Rex app connected still acts on the one in front of the user.
+-- Without an attached client, the only connected app client is taken. The
+-- subject names the calling action in the errors.
+local function app_client(ctx, subject)
+  local session_id = ctx ~= nil and ctx.session_id or nil
+  local function app_clients(query)
+    local listed, list_error = rex.call("client.list", query)
+    if type(listed) ~= "table" then
+      error(subject .. " could not list the Rex clients: " .. tostring(list_error), 0)
+    end
+    return listed.clients or {}
+  end
+
+  local clients = {}
+  if session_id ~= nil then
+    clients = app_clients({ kinds = { "app" }, session_id = session_id })
+  end
+  if #clients == 0 then
+    clients = app_clients({ kinds = { "app" } })
+  end
+  if #clients == 1 then
+    return clients[1].client_id
+  end
+  if #clients == 0 then
+    error(subject .. " found no Rex app to act on", 0)
+  end
+  local labels = {}
+  for _, client in ipairs(clients) do
+    labels[#labels + 1] = tostring((client.info or {}).label or client.client_id)
+  end
+  error(subject .. " found more than one Rex app to act on: " .. table.concat(labels, ", "), 0)
+end
+
 -- Tabs. Titles come from Rex's generated naming (Workspace.prefersGeneratedTitles
 -- in preferences.plist), so tab rename is not bound and sessions.lua sets no
 -- window_label.
 rex.bind(PREFIX .. ">c", "client.tab.new")
 rex.bind(PREFIX .. ">p", "client.tab.previous")
 rex.bind(PREFIX .. ">shift+x", "client.tab.close")
+
+-- Cmd+1…9 in the app goes to the last tab when the number is past the last
+-- one, but client.tab.goto refuses such an index instead of clamping it. The
+-- session's windows are its tabs, in tab order, so count them first and ask
+-- for the smaller of the requested index and that count.
+rex.action{
+  name = "goto_tab",
+  title = "Go to Tab",
+  description = "Go to a tab by number, or to the last tab when the number is past the last one.",
+  category = "Tabs",
+  keywords = "tab window switch index last",
+  args = { index = "integer" },
+  run = function(ctx, args)
+    local session_id = ctx ~= nil and ctx.session_id or nil
+    if session_id == nil then
+      error("go to tab needs the session it was invoked from", 0)
+    end
+    local viewed, view_error = rex.call("session.view", { session_id = session_id })
+    if type(viewed) ~= "table" or type(viewed.windows) ~= "table" then
+      error("go to tab could not read the session's tabs: " .. tostring(view_error), 0)
+    end
+    local index = math.min(args.index, #viewed.windows)
+    local performed, perform_error = rex.call("client.perform", {
+      client_id = app_client(ctx, "go to tab"),
+      action = "client.tab.goto",
+      args = { index = index },
+    })
+    if type(performed) ~= "table" then
+      error("go to tab failed: " .. tostring(perform_error), 0)
+    end
+    return { index = index }
+  end,
+}
 for index = 1, 9 do
-  rex.bind(PREFIX .. ">" .. tostring(index), "client.tab.goto", { index = index })
+  rex.bind(PREFIX .. ">" .. tostring(index), "goto_tab", { index = index })
 end
 
 -- Pane focus wraps at the edge, like tmux select-pane.
@@ -124,39 +191,6 @@ local function option_key_value(current)
   return "left_sends_alt"
 end
 
--- The app client showing the session the key was pressed in, so a Mac with
--- more than one Rex app connected still toggles the one in front of the user.
--- Without an attached client, the only connected app client is taken.
-local function option_key_client(ctx)
-  local session_id = ctx ~= nil and ctx.session_id or nil
-  local function app_clients(query)
-    local listed, list_error = rex.call("client.list", query)
-    if type(listed) ~= "table" then
-      error("toggle Option key could not list the Rex clients: " .. tostring(list_error), 0)
-    end
-    return listed.clients or {}
-  end
-
-  local clients = {}
-  if session_id ~= nil then
-    clients = app_clients({ kinds = { "app" }, session_id = session_id })
-  end
-  if #clients == 0 then
-    clients = app_clients({ kinds = { "app" } })
-  end
-  if #clients == 1 then
-    return clients[1].client_id
-  end
-  if #clients == 0 then
-    error("toggle Option key found no Rex app to act on", 0)
-  end
-  local labels = {}
-  for _, client in ipairs(clients) do
-    labels[#labels + 1] = tostring((client.info or {}).label or client.client_id)
-  end
-  error("toggle Option key found more than one Rex app to act on: " .. table.concat(labels, ", "), 0)
-end
-
 rex.action{
   name = "toggle_option_key",
   title = "Toggle Option Key",
@@ -166,7 +200,7 @@ rex.action{
   run = function(ctx)
     local value = option_key_value(option_key_preference())
     local performed, perform_error = rex.call("client.perform", {
-      client_id = option_key_client(ctx),
+      client_id = app_client(ctx, "toggle Option key"),
       action = OPTION_KEY_ACTION,
       args = { value = value },
     })

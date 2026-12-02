@@ -18,7 +18,7 @@ mappings are listed below.
 
 | File | Holds |
 | --- | --- |
-| `init.lua` | Prefix, resize mode, reload, tab, pane, split, panel, palette, and settings keys, and the Option key toggle (`toggle_option_key`). It ends its session section with `require("rex_session_manager").setup(PREFIX, { shell = "/opt/homebrew/bin/fish" })`, then `require("sessions").setup(PREFIX)`. |
+| `init.lua` | Prefix, resize mode, reload, tab, pane, split, panel, palette, and settings keys, the tab keys (`goto_tab`), and the Option key toggle (`toggle_option_key`). It ends its session section with `require("rex_session_manager").setup(PREFIX, { shell = "/opt/homebrew/bin/fish" })`, then `require("sessions").setup(PREFIX)`. |
 | `sessions.lua` | The native session picker (`Ctrl+X`), the new/rename/close keys, and the project keys bound to the bridge's `jump_project`. |
 | `sessions/` | One JSON file per project preset: `{"name": ..., "tabs": [{"cwd": ..., "run": ...}]}`. `name` is what the keys and `jump_project` use, so it is unique across files; the file name is only for humans. |
 | `rex_session_manager.lua` | Written by `rex-session-manager init`; do not edit, run `init` again after the binary moves. The bridge runs the binary with `rex.exec`, always passing `--sessions-dir <this directory>/sessions`, `--marks-dir <HOME>/.local/state/rex-session-manager`, and `--shell /opt/homebrew/bin/fish` (from `setup`), decodes its JSON, and queues `session.select` after a jump. Its `setup` registers `session_manager`, `jump_project`, `mark_session`, `marks_menu`, and `jump_mark`, and binds `s` / `Ctrl+S` / `Ctrl+K` / `Ctrl+W` / `Ctrl+D`, `Ctrl+H` `a` / `Ctrl+H` `m` / `Ctrl+H` `Ctrl+M`, and `q` `w` `e` `r`. It asks with `rex.ui.pick` and acts on the answer. |
@@ -94,7 +94,7 @@ the focused program.
 | `,` `n` `-` | Jump to a named project | Kitty `keymaps.conf` |
 | `c` / `Shift+X` | New / close tab | Herdr tab actions |
 | `p` | Previous tab | Herdr `previous_tab` |
-| `1`…`9` | Go to tab 1…9 | Herdr `switch_tab` |
+| `1`…`9` | Go to tab 1…9; a number past the last tab goes to the last tab | Herdr `switch_tab`, Cmd+1…9 |
 | `h` `j` `k` `l` | Focus pane left / down / up / right | Herdr `focus_pane_*`, tmux `select-pane` |
 | `Tab` / `Shift+Tab` | Next / previous pane | Herdr `cycle_pane_*` |
 | `v`, `Shift+5` (`%`) | Split right | Herdr `split_vertical`, tmux `%` |
@@ -125,6 +125,12 @@ This config never names a tab. `Shift+T` (`client.tab.rename`) is not bound, and
 the program running in it, following `Workspace.prefersGeneratedTitles` in
 `preferences.plist`. Renaming is still reachable from the app's own UI, but no
 keymap or preset here sets a title.
+
+`1`…`9` run `goto_tab`, defined in `init.lua`, because Rex has no last-tab action:
+it reads the session's windows (its tabs, in tab order) with `session.view` and
+asks `client.tab.goto` for the smaller of the pressed number and that count. A
+number past the last tab therefore lands on the last tab, like Cmd+1…9 in the
+app, where `client.tab.goto` on its own refuses that index instead.
 
 Pane focus wraps at the edge, the way tmux `select-pane` does: with two panes,
 `prefix h` from the left pane lands on the right one.
@@ -403,6 +409,9 @@ defaults read com.superlogical.rex Workspace.terminalOptionKeyBehavior
 rex do toggle_option_key            # composesText or leftActsAsAlt
 rex do toggle_option_key            # the other one
 ```
+
+`goto_tab` is checked in a session with fewer than nine tabs: `rex do goto_tab
+index=9` focuses the last tab, and `index=1` the first.
 
 For a visual check, close the picker, reload with `Ctrl+A` then `Shift+R`, and
 reopen it. Check cancellation against disposable sessions; only test confirmed
