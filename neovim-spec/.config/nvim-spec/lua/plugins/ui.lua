@@ -29,6 +29,15 @@ require("catppuccin").setup {
       DiagnosticFloatingTextHint = { fg = colors.mauve, bg = "", italic = true },
       DiagnosticFloatingTextOk = { fg = colors.green, bg = "", italic = true },
 
+      -- Hint text keeps that mauve in the plain text, the sign and the float border, including the
+      -- deprecated LspDiagnostics names a statusline still reads (2.1, 2.3).
+      DiagnosticFloatingHint = { fg = colors.mauve },
+      DiagnosticHint = { fg = colors.mauve, italic = true },
+      DiagnosticSignHint = { fg = colors.mauve },
+      LspDiagnosticsDefaultHint = { fg = colors.mauve },
+      LspDiagnosticsHint = { fg = colors.mauve },
+      LspDiagnosticsVirtualTextHint = { fg = colors.mauve, italic = true },
+
       -- The border diagnostic and other custom floats are drawn with (2.5).
       FloatBorder = { fg = colors.blue, bg = colors.mantle },
 
@@ -44,5 +53,23 @@ require("catppuccin").setup {
     }
   end,
 }
+
+-- SPEC.md 2.1: a compiled palette outlives the plugin set. Catppuccin rebuilds its cache when the options
+-- it is given or its own revision change, not when a plugin arrives, so a plugin added later leaves the
+-- highlight groups only it integrates missing from the cache and the colours it owns wrong. Recompile
+-- when a plugin directory moved after the cache was written, and only then: an unchanged tree costs two
+-- timestamps, and the write stays inside the plugin's own cache directory.
+local catppuccin = require "catppuccin"
+if type(catppuccin.compile) == "function" then
+  local cache = catppuccin.options.compile_path .. catppuccin.path_sep .. catppuccin.options.flavour
+  local compiled = vim.fn.getftime(cache)
+  local plugins = 0
+  for _, dir in ipairs(vim.fn.glob(vim.fn.stdpath "data" .. "/site/pack/*/opt", false, true)) do
+    plugins = math.max(plugins, vim.fn.getftime(dir))
+  end
+  if compiled <= plugins then
+    catppuccin.compile()
+  end
+end
 
 vim.cmd.colorscheme "catppuccin-mocha"

@@ -71,6 +71,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `signcolumn` | always on |
 | `number` / `relativenumber` | both on — the cursor line shows its absolute number, the others their distance from it |
 | `laststatus` | 3 — one global statusline |
+| `ruler` / `showmode` / `showcmd` | off |
 | `scrolloff` / `sidescrolloff` | 8 / 8 |
 | `updatetime` / `timeoutlen` | 50 / 250 |
 | `undofile` | on |
@@ -94,6 +95,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `<C-q>` | toggle the quickfix list, normal mode only |
 | `<C-d>`, `<C-u>`, `n`, `N` | scroll or jump keeping the cursor centered |
 | `J` | join lines without moving the cursor |
+| `j` / `k`, `<Down>` / `<Up>` | move by display line when there is no count, by real line with one — normal and visual mode |
 | `dh`, `dl` | diff mode: take the left / right version |
 | `<leader>8` | pre-fill a whole-file replace for the word under the cursor |
 | `<leader>p` (visual) | paste without clobbering the yank register |
@@ -124,7 +126,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 2.1 Colorscheme
 
-- Catppuccin `mocha`, with auto-integrations so plugins pick up its highlights. Custom highlight overrides cover blink, diagnostic virtual text and floats, picker chrome, and Supermaven suggestions; the diagnostic ones make virtual text italic and borderless, reading as annotation, not a box.
+- Catppuccin `mocha`, with auto-integrations so plugins pick up its highlights. Custom highlight overrides cover blink, diagnostic virtual text, diagnostic hint text with its float border and sign, other diagnostic floats, picker chrome, and Supermaven suggestions; the diagnostic ones make the annotated text italic and borderless, reading as annotation, not a box.
 
 ### 2.2 Icons
 
@@ -135,7 +137,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 2.3 Statusline
 
 - lualine, one global bar (`laststatus` 3), hidden on the starter page. Left: git branch, project root name, diagnostic counts, filetype icon, pretty path.
-- Right: recording state, the last command-line/message state, dap session status when one exists, `line:column`. Far right: `percent/lines` on a colored block, palette from catppuccin when available.
+- Right: recording state, the last normal-mode command as its count and keys (`12j`), dap session status when one exists, `line:column`. Far right: `percent/lines` on a colored block, palette from catppuccin when available.
 
 ### 2.4 Bufferline
 

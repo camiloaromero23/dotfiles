@@ -8,6 +8,15 @@ vim.o.softtabstop = 2
 vim.o.expandtab = true
 vim.o.smartindent = true
 
+-- The reference turns the native text on the message row off: LazyVim's own defaults are noruler and
+-- noshowmode, and its showcmd text only ever reaches the bar because noice attaches an ext_messages UI
+-- that leaves cmdheight at 0. This config keeps the message row (2.5: messages stay on the built-in
+-- ui2) and draws the mode block and the pending command in the bar (2.3), so the native copies go.
+-- SPEC 1.2 does not list these three; the reference's values are the ones set here.
+vim.o.ruler = false
+vim.o.showmode = false
+vim.o.showcmd = false
+
 vim.o.signcolumn = "yes"
 vim.o.number = true
 vim.o.relativenumber = true
