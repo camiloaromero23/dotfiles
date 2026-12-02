@@ -89,17 +89,17 @@ A value below is decided today or marked as chosen in the step that introduces i
 | Keys | Action |
 | --- | --- |
 | `jk`, `kj`, `jj` | escape from insert |
-| `<leader>w` | save |
-| `<leader>q` / `<leader>Q` | quit, asking before discarding changes / hard quit |
+| `<leader>w` | save, forcing a write when the buffer is read-only |
+| `<leader>q` / `<leader>Q` | quit the window, asking `You have unsaved changes. Quit anyway? (y/n) ` and quitting only on `y` / quit every window, discarding changes |
 | Alt+arrows | resize windows, 2 cells per press |
 | `<C-q>` | toggle the quickfix list, normal mode only |
-| `<C-d>`, `<C-u>`, `n`, `N` | scroll or jump keeping the cursor centered |
+| `<C-d>`, `<C-u>`, `n`, `N` | scroll or jump keeping the cursor centered, `n` and `N` opening the folds at the match |
 | `J` | join lines without moving the cursor |
 | `j` / `k`, `<Down>` / `<Up>` | move by display line when there is no count, by real line with one — normal and visual mode |
 | `dh`, `dl` | diff mode: take the left / right version |
-| `<leader>8` | pre-fill a whole-file replace for the word under the cursor |
+| `<leader>8` | pre-fill a whole-file replace for the word under the cursor: case-sensitive `gI`, cursor at the end of the replacement |
 | `<leader>p` (visual) | paste without clobbering the yank register |
-| `<leader>/` | toggle a comment, normal and visual |
+| `<leader>/` | toggle a comment through `gc`: `gcl` on the line, the selection in visual mode |
 
 - `Why:` `<leader>/` for comments keeps `gc` free for operators.
 - This table lists the core mappings that exist today; plugin mappings live in that plugin's section. Nothing arrives from anywhere else, and `<leader>qq` is not defined.
@@ -111,11 +111,11 @@ A value below is decided today or marked as chosen in the step that introduces i
 - Tabs are the buffers the tabline shows (2.4); there is no separate tabpage mapping.
 - `<leader>c` closes the active tab; `<leader>bw` closes every **other** tab; `<leader>bf` picks a tab.
 - `H` / `L` go to the previous / next tab, in the order the tabline draws them, superseding the built-in top and bottom of screen motions.
-- `<C-hjkl>` navigates windows; terminal mode uses the same four keys.
+- `<C-hjkl>` navigates windows; in terminal mode the same four keys leave terminal-insert mode first, so the window they land in takes normal commands.
 
 ### 1.5 Autocmds and user commands
 
-- The only custom autocmd group refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3). One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
+- Two custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); the other builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step. One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
 - The vault lives at `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes`: daily notes are `01-daily/YYYY-MM-DD-weekday.md`, created from `Templates/Daily Note.md` with its `{{date:YY-MM-DD-dddd}}` placeholder filled in. The optional offset is a whole number of days: `-1` is yesterday, `1` is tomorrow, empty is today.
 
 ### 1.6 Restarting the config
@@ -163,10 +163,13 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 3.1 File finding
 
 - `<leader>sf` finds files through fff, in an 85% × 80% window, preview right, prompt at the bottom; the snacks finder on the same key stays off while fff is primary.
+- `vim.pack` installs the plugin as a checkout; a `PackChanged` hook downloads the prebuilt library on install and update (cargo builds it only if the download fails), so confirming the pending install is the whole setup.
+- The picker's chrome and internal keys follow the base configuration: title `Find Files` and the prompt glyph the icon vocabulary holds (2.2), scores shown, no scrollbar, a preview at 61.25% width with no line numbers and no wrapping, and its own key table for select, split, vsplit and tab, `<C-u>` / `<C-d>` preview scroll, `<Tab>` multi-select, `<C-q>` to quickfix and the `<C-p>` / `<S-Tab>` query and grep-mode toggles.
 
 ### 3.2 Grep
 
 - `<leader>st` live-greps through fff, `<leader>sz` greps in fuzzy+plain mode, `<leader>*` greps the word under the cursor; the snacks equivalents are off. `<leader>r` is project-wide search-and-replace through grug-far, pre-filled with the current file extension as filter.
+- Those three fff triggers are mapped in the file finder's plugin file (3.1); this section still owns grug-far's `<leader>r` and turning the snacks equivalents off.
 - `Why:` grug-far shows the full result set as editable text, which is what makes a bulk replace reviewable before applying it.
 
 ### 3.3 Pickers
@@ -240,7 +243,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - Every server's settings live in `after/lsp/<name>.lua`, one server per file — built in on this Neovim (`Verify:` `:help vim.lsp.enable`); move one server at a time and re-check after each.
 - `vtsls`: workspace TypeScript SDK, symbols movable between files, inlay hints capped at 30 characters, server-side fuzzy completion on. Extra keys: `gD` source definition, `gR` file references, `<leader>lo` organize imports, `<leader>lv` pick the TS version.
 - `cssls` ignores unknown at-rules in css/less/scss and supports single files; `markdown_oxide` gets the completion client's LSP capabilities plus dynamic watched-file registration, so it can create unresolved notes.
-- Inlay hints are on globally and toggleable; code lenses off globally, with the markdown exception in 1.5.
+- Inlay hints are on globally and toggleable with `<leader>th`; code lenses off globally, with the markdown exception in 1.5.
 
 ### 5.4 Completion
 

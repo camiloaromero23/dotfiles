@@ -5,10 +5,22 @@ vim.keymap.set('i', 'jk', '<Esc>', { desc = 'Escape to normal mode' })
 vim.keymap.set('i', 'kj', '<Esc>', { desc = 'Escape to normal mode' })
 vim.keymap.set('i', 'jj', '<Esc>', { desc = 'Escape to normal mode' })
 
--- Saving and quitting. <leader>q refuses to lose unsaved changes; <leader>Q discards them.
-vim.keymap.set('n', '<leader>w', '<Cmd>write<CR>', { desc = 'Save the buffer' })
-vim.keymap.set('n', '<leader>q', '<Cmd>quit<CR>', { desc = 'Quit, refusing to discard changes' })
-vim.keymap.set('n', '<leader>Q', '<Cmd>quit!<CR>', { desc = 'Quit, discarding changes' })
+-- Saving and quitting. <leader>q asks before it discards unsaved changes; <leader>Q discards every window
+-- without asking.
+vim.keymap.set('n', '<leader>w', '<Cmd>write!<CR>', { desc = 'Save the buffer, forcing a read-only one' })
+vim.keymap.set('n', '<leader>q', function()
+  local buf = vim.api.nvim_get_current_buf()
+  if not vim.api.nvim_get_option_value('modified', { buf = buf }) then
+    vim.cmd 'quit!'
+    return
+  end
+  vim.ui.input({ prompt = 'You have unsaved changes. Quit anyway? (y/n) ' }, function(input)
+    if input == 'y' then
+      vim.cmd 'quit!'
+    end
+  end)
+end, { desc = 'Quit, asking before discarding changes' })
+vim.keymap.set('n', '<leader>Q', '<Cmd>quitall!<CR>', { desc = 'Quit every window, discarding changes' })
 
 -- Window resizing, 2 cells per press.
 vim.keymap.set('n', '<M-Up>', '<Cmd>resize +2<CR>', { desc = 'Make the window 2 rows taller' })
@@ -26,10 +38,12 @@ vim.keymap.set('n', '<C-q>', function()
 end, { desc = 'Toggle the quickfix window' })
 
 -- Scrolling and searching keep the cursor centered. The rhs is unmapped, so the built-in key runs.
+-- A search also lands on the match with its folds open: without zv a match inside a closed fold stays
+-- folded and the cursor only reaches the fold's first line.
 vim.keymap.set('n', '<C-d>', '<C-d>zz', { desc = 'Scroll down and center the cursor' })
 vim.keymap.set('n', '<C-u>', '<C-u>zz', { desc = 'Scroll up and center the cursor' })
-vim.keymap.set('n', 'n', 'nzz', { desc = 'Next match, centered' })
-vim.keymap.set('n', 'N', 'Nzz', { desc = 'Previous match, centered' })
+vim.keymap.set('n', 'n', 'nzzzv', { desc = 'Next match, centered, folds opened' })
+vim.keymap.set('n', 'N', 'Nzzzv', { desc = 'Previous match, centered, folds opened' })
 
 -- Joining keeps the cursor in place: mark z restores it after the join moved it.
 vim.keymap.set('n', 'J', function()
@@ -76,24 +90,27 @@ vim.keymap.set('n', 'dl', function()
   end
 end, { desc = 'Diff mode: take the right version' })
 
--- Whole-file replace pre-filled for the word under the cursor: the cursor lands on the replacement
--- text and nothing runs until Enter. No word under the cursor, no command line.
+-- Whole-file replace pre-filled for the word under the cursor: the cursor lands at the end of the
+-- replacement text and nothing runs until Enter. No word under the cursor, no command line. The three
+-- <Left>s are the base config's, which put the cursor after the replacement. The `I` flag is the base
+-- config's too: it replaces case-sensitively even with 'ignorecase' set.
 vim.keymap.set('n', '<leader>8', function()
   local word = vim.fn.expand '<cword>'
   if word == '' then
     return
   end
   local replacement = vim.fn.escape(word, '\\/&~')
-  local cmd = string.format('%%s/\\<%s\\>/%s/g', vim.fn.escape(word, '\\/.*$^~[]'), replacement)
-  local lefts = string.rep(vim.keycode '<Left>', vim.fn.strchars(replacement) + 2)
+  local cmd = string.format('%%s/\\<%s\\>/%s/gI', vim.fn.escape(word, '\\/.*$^~[]'), replacement)
+  local lefts = string.rep(vim.keycode '<Left>', 3)
   vim.api.nvim_feedkeys(vim.keycode(':' .. cmd) .. lefts, 'n', false)
 end, { desc = 'Pre-fill a whole-file replace for the word under the cursor' })
 
 -- Paste over a selection without clobbering the yank register.
 vim.keymap.set('x', '<leader>p', '"_dP', { desc = 'Paste over the selection, keeping the yank register' })
 
--- Comments go through Neovim's built-in gcc / gc operator, which stays free for operators.
-vim.keymap.set('n', '<leader>/', 'gcc', { desc = 'Toggle comment on the line', remap = true })
+-- Comments go through Neovim's built-in gc operator, which stays free for operators: gcl covers the
+-- line in normal mode, the selection in visual mode.
+vim.keymap.set('n', '<leader>/', 'gcl', { desc = 'Toggle comment on the line', remap = true })
 vim.keymap.set('x', '<leader>/', 'gc', { desc = 'Toggle comment on the selection', remap = true })
 
 -- Up and down move by display line with no count and by real line with one: the count guard keeps `3j`
@@ -103,11 +120,16 @@ vim.keymap.set({ 'n', 'x' }, '<Down>', "v:count == 0 ? 'gj' : 'j'", { expr = tru
 vim.keymap.set({ 'n', 'x' }, 'k', "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true, desc = 'Up' })
 vim.keymap.set({ 'n', 'x' }, '<Up>', "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true, desc = 'Up' })
 
--- Window navigation with <C-hjkl>, also in terminal mode so the same keys work inside a terminal buffer.
-vim.keymap.set({ 'n', 't' }, '<C-h>', '<Cmd>wincmd h<CR>', { desc = 'Go to the window on the left' })
-vim.keymap.set({ 'n', 't' }, '<C-j>', '<Cmd>wincmd j<CR>', { desc = 'Go to the window below' })
-vim.keymap.set({ 'n', 't' }, '<C-k>', '<Cmd>wincmd k<CR>', { desc = 'Go to the window above' })
-vim.keymap.set({ 'n', 't' }, '<C-l>', '<Cmd>wincmd l<CR>', { desc = 'Go to the window on the right' })
+-- Window navigation with <C-hjkl>. In a terminal buffer the key leaves terminal-insert mode first, so
+-- the window it lands in takes normal commands instead of sending them to its shell.
+vim.keymap.set('n', '<C-h>', '<Cmd>wincmd h<CR>', { desc = 'Go to the window on the left' })
+vim.keymap.set('n', '<C-j>', '<Cmd>wincmd j<CR>', { desc = 'Go to the window below' })
+vim.keymap.set('n', '<C-k>', '<Cmd>wincmd k<CR>', { desc = 'Go to the window above' })
+vim.keymap.set('n', '<C-l>', '<Cmd>wincmd l<CR>', { desc = 'Go to the window on the right' })
+vim.keymap.set('t', '<C-h>', '<C-\\><C-N><C-w>h', { desc = 'Leave terminal mode and go to the window on the left' })
+vim.keymap.set('t', '<C-j>', '<C-\\><C-N><C-w>j', { desc = 'Leave terminal mode and go to the window below' })
+vim.keymap.set('t', '<C-k>', '<C-\\><C-N><C-w>k', { desc = 'Leave terminal mode and go to the window above' })
+vim.keymap.set('t', '<C-l>', '<C-\\><C-N><C-w>l', { desc = 'Leave terminal mode and go to the window on the right' })
 
 -- SPEC.md 1.4: H and L walk the tabs in the order the tabline draws them, offsets and pinned tabs included.
 vim.keymap.set('n', 'H', '<Cmd>BufferLineCyclePrev<CR>', { desc = 'Go to the previous tab' })
