@@ -57,7 +57,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - `init.lua` is the entry point: it loads the option, keymap, autocmd and plugin modules and nothing else.
 - `vim.pack` manages plugins: no manager to clone, no bootstrap step from a fresh machine to a working config (`Verify:` `:help vim.pack`).
 - One file per concern — options, keymaps, autocmds, LSP helpers, user icons — and plugins grouped by topic under `lua/plugins/`.
-- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `web_utils`, `diagnostics`, `dap`, `bufferline`, `fff`, `harpoon`, `which-key`, `icons`, `todos`, `test`, `silicon`, `outline`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `supermaven`, `grug`, `bullets`, `ghostty`. The outline plugin stays configured with keymaps disabled.
+- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `web_utils`, `diagnostics`, `dap`, `bufferline`, `fff`, `harpoon`, `which-key`, `icons`, `todos`, `test`, `silicon`, `outline`, `rainbow`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `supermaven`, `grug`, `bullets`, `ghostty`. The outline plugin stays configured with keymaps disabled.
 - stylua owns Lua formatting: 2 spaces, 120 columns, no call parentheses. Every plugin resolves to one revision recorded beside this spec, so a rebuild elsewhere reproduces the set; file name and format are the implementation's choice (`Verify:` `:help vim.pack`).
 - `Why:` one file per concern keeps a step's diff small and reviewable.
 - Do not restructure this layout unless a step says so.
