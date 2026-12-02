@@ -17,6 +17,55 @@ vim.o.ruler = false
 vim.o.showmode = false
 vim.o.showcmd = false
 
+-- SPEC 2.5: messages and the command line are the built-in ui2; nothing wraps or replaces them.
+-- 'winborder' is the built-in mechanism that rounds every float, including ui2's own message window
+-- (the one ui2 window whose border it leaves unset) and the floats later steps open without a border.
+vim.o.winborder = "rounded"
+-- ui2 keeps four windows: cmd, dialog, msg and pager. It opens cmd, dialog and pager borderless
+-- itself and leaves only the msg window to 'winborder', so each message id is routed to the window it
+-- belongs in: message kinds to the rounded msg float, errors and shell/verbose output to the pager,
+-- interactive input to the command line. "" is a Lua pattern that matches every message id, so it is
+-- the fallback for any id no other entry names. The heights cap each window against 'lines'
+-- (msg 30%, pager and dialog 50%); the 5 s message lifetime is the 'messagesopt' "timeout" item,
+-- the only mechanism ui2 still reads for it (the removed msg.timeout key errors out).
+vim.opt.messagesopt:append "timeout:5000"
+require("vim._core.ui2").enable {
+  enable = true,
+  msg = {
+    targets = {
+      [""] = "msg",
+      empty = "cmd",
+      bufwrite = "msg",
+      confirm = "cmd",
+      emsg = "pager",
+      echo = "msg",
+      echomsg = "msg",
+      echoerr = "pager",
+      completion = "cmd",
+      list_cmd = "pager",
+      lua_error = "pager",
+      lua_print = "msg",
+      progress = "pager",
+      rpc_error = "pager",
+      quickfix = "msg",
+      search_cmd = "cmd",
+      search_count = "cmd",
+      shell_cmd = "pager",
+      shell_err = "pager",
+      shell_out = "pager",
+      shell_ret = "msg",
+      undo = "msg",
+      verbose = "pager",
+      wildlist = "cmd",
+      wmsg = "msg",
+      typed_cmd = "cmd",
+    },
+    dialog = { height = 0.5 },
+    msg = { height = 0.3 },
+    pager = { height = 0.5 },
+  },
+}
+
 vim.o.signcolumn = "yes"
 vim.o.number = true
 vim.o.relativenumber = true
