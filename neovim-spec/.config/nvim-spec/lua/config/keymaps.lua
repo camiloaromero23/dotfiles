@@ -96,6 +96,13 @@ vim.keymap.set('x', '<leader>p', '"_dP', { desc = 'Paste over the selection, kee
 vim.keymap.set('n', '<leader>/', 'gcc', { desc = 'Toggle comment on the line', remap = true })
 vim.keymap.set('x', '<leader>/', 'gc', { desc = 'Toggle comment on the selection', remap = true })
 
+-- Up and down move by display line with no count and by real line with one: the count guard keeps `3j`
+-- and `dj` on real lines while a wrapped line still steps one screen row per press.
+vim.keymap.set({ 'n', 'x' }, 'j', "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true, desc = 'Down' })
+vim.keymap.set({ 'n', 'x' }, '<Down>', "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true, desc = 'Down' })
+vim.keymap.set({ 'n', 'x' }, 'k', "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true, desc = 'Up' })
+vim.keymap.set({ 'n', 'x' }, '<Up>', "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true, desc = 'Up' })
+
 -- Window navigation with <C-hjkl>, also in terminal mode so the same keys work inside a terminal buffer.
 vim.keymap.set({ 'n', 't' }, '<C-h>', '<Cmd>wincmd h<CR>', { desc = 'Go to the window on the left' })
 vim.keymap.set({ 'n', 't' }, '<C-j>', '<Cmd>wincmd j<CR>', { desc = 'Go to the window below' })
