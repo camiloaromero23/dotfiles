@@ -112,6 +112,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 1.5 Autocmds and user commands
 
 - The only custom autocmd group refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3). One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
+- The vault lives at `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes`: daily notes are `01-daily/YYYY-MM-DD-weekday.md`, created from `Templates/Daily Note.md` with its `{{date:YY-MM-DD-dddd}}` placeholder filled in. The optional offset is a whole number of days: `-1` is yesterday, `1` is tomorrow, empty is today.
 
 ### 1.6 Restarting the config
 
