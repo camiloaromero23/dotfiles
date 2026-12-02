@@ -108,7 +108,9 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 1.4 Buffers and windows
 
-- `<leader>c` deletes the current buffer; `<leader>bw` deletes every **other** buffer; `<leader>bf` picks a buffer.
+- Tabs are the buffers the tabline shows (2.4); there is no separate tabpage mapping.
+- `<leader>c` closes the active tab; `<leader>bw` closes every **other** tab; `<leader>bf` picks a tab.
+- `H` / `L` go to the previous / next tab, in the order the tabline draws them, superseding the built-in top and bottom of screen motions.
 - `<C-hjkl>` navigates windows; terminal mode uses the same four keys.
 
 ### 1.5 Autocmds and user commands
@@ -143,6 +145,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 - Buffers are shown in `bufferline.nvim`, visible even for a single buffer. Tab width 21, modified marker `●`, close icon, truncation markers on both ends.
 - Each tab carries a diagnostics indicator; panel buffers get named offsets, so the explorer, undotree, diff view and lazygit read as sidebars.
+- The bar is coloured from catppuccin's own bufferline theme, not bufferline's derived palette; those groups are written as overrides, so the theme survives the plugin being set up before the colorscheme loads.
 
 ### 2.5 Floats and messages
 

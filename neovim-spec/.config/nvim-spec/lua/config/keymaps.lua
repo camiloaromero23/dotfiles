@@ -109,8 +109,12 @@ vim.keymap.set({ 'n', 't' }, '<C-j>', '<Cmd>wincmd j<CR>', { desc = 'Go to the w
 vim.keymap.set({ 'n', 't' }, '<C-k>', '<Cmd>wincmd k<CR>', { desc = 'Go to the window above' })
 vim.keymap.set({ 'n', 't' }, '<C-l>', '<Cmd>wincmd l<CR>', { desc = 'Go to the window on the right' })
 
+-- SPEC.md 1.4: H and L walk the tabs in the order the tabline draws them, offsets and pinned tabs included.
+vim.keymap.set('n', 'H', '<Cmd>BufferLineCyclePrev<CR>', { desc = 'Go to the previous tab' })
+vim.keymap.set('n', 'L', '<Cmd>BufferLineCycleNext<CR>', { desc = 'Go to the next tab' })
+
 -- Deleting is never forced: a buffer with unsaved changes refuses instead of losing work.
-vim.keymap.set('n', '<leader>c', '<Cmd>bdelete<CR>', { desc = 'Delete the current buffer' })
+vim.keymap.set('n', '<leader>c', '<Cmd>bdelete<CR>', { desc = 'Close the active tab' })
 
 -- Delete the other buffers one by one and report the ones that refused, so one unsaved buffer stops nothing.
 vim.keymap.set('n', '<leader>bw', function()
@@ -124,7 +128,7 @@ vim.keymap.set('n', '<leader>bw', function()
   if #kept > 0 then
     vim.notify(string.format('Kept %d unsaved buffer(s): %s', #kept, table.concat(kept, ', ')), vim.log.levels.WARN)
   end
-end, { desc = 'Delete every other buffer' })
+end, { desc = 'Close every other tab' })
 
 -- vim.ui.select is built in, so a later picker step upgrades this by overriding that function, no plugin here.
 vim.keymap.set('n', '<leader>bf', function()
@@ -146,4 +150,4 @@ vim.keymap.set('n', '<leader>bf', function()
       vim.api.nvim_set_current_buf(item.buf)
     end
   end)
-end, { desc = 'Pick a buffer' })
+end, { desc = 'Pick a tab' })
