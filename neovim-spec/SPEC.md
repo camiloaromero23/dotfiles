@@ -33,6 +33,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | tree-sitter CLI + C compiler | builds parsers from source on the treesitter `main` branch |
 | curl and tar | parser and prebuilt-binary downloads |
 | Node.js + npm | installs most servers and formatters; runs the JS debug adapter |
+| python3 ≥ 3.10 | builds Mason's pypi packages; `black` refuses to install on an older interpreter |
 | ripgrep | backs text search, including the `.env` picker |
 | fd | not named in any file of this config; the primary file finder is fff, which walks the filesystem itself. Needed only if a kept picker shells out to it — decided in that step |
 | lazygit | the git UI (6.3) |
@@ -279,11 +280,35 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 5.1 Language servers
 
-- Mason installs servers and formatters. No auto-update: servers move only when a step moves them.
-- **Thirteen languages, each with a working server:** astro, docker, git, go, json, markdown, rust, sql, svelte, tailwind, toml, typescript (with `tsc`), yaml. Which server serves which language is the implementation's choice unless this spec names one.
-- Named: typescript is `vtsls`, markdown is `markdown-oxide`, and `denols` is rooted on `deno.json` / `deno.jsonc` so it only takes over Deno projects.
+- One tool installer, `WhoIsSethDaniel/mason-tool-installer.nvim`, owns installation for every tool this spec names — servers here, formatters (5.5) and linters (5.6) — through one Mason-package `ensure_installed` list. No auto-update: a tool moves only when a step moves it. Starting a server stays `vim.lsp.enable`'s job, never the installer's.
+- **Fourteen languages, each with a working server:** astro, docker, git, go, json, lua, markdown, rust, sql, svelte, tailwind, toml, typescript (with `tsc`), yaml. Which server serves which language is the implementation's choice unless this spec names one.
+- Named: typescript is `vtsls` and markdown is `markdown-oxide`.
 - **Beyond the languages:** the `black` Python formatter, prettier (5.5), ESLint linting (5.6), neotest with its Vitest adapter (5.8), Supermaven completion (7.1), and the JS debug adapter on `node`. Every attached server is told the client supports file renames.
 - `Why:` one TypeScript server with the workspace SDK makes source definitions and organize-imports work; two servers on one buffer fight.
+- The Mason half is `mason-org/mason.nvim`, its bridge to the built-in client is `mason-org/mason-lspconfig.nvim`, and `neovim/nvim-lspconfig` supplies the per-server `lsp/<name>.lua` configs. The bridge translates a server name to its Mason package and calls `vim.lsp.enable` for every installed server, so no server gets an `lspconfig.setup` call and nothing else enables one; installing them belongs to the tool installer above. `vim.lsp.enable` is only ever handed a language server: nvim-lspconfig also ships `lsp/stylua.lua` and `lsp/oxfmt.lua` for two of the formatters the shared list installs, and enabling those would attach a second, formatting client to the buffers 5.5 and 5.6 own, so they stay out of the enable list beside `tsc`.
+- The list is checked on every start, headless included. `--headless +qa` quits before that check runs, so a first headless start installs the plugins and no tool; a headless run that stays alive installs the same list an interactive one does.
+- One server per language, by server name (Mason package in brackets):
+
+| Language | Server | Why this one |
+| --- | --- | --- |
+| astro | `astro` [astro-language-server] | the language's own server; no other claims `.astro` |
+| docker | `dockerls` [dockerfile-language-server] | serves Dockerfiles; compose files are YAML and belong to `yamlls` |
+| git | `harper_ls` [harper-ls] | no Mason server names git's filetypes; this is the one LSP that claims `gitcommit` and also ships as a single binary |
+| go | `gopls` [gopls] | the official Go server |
+| json | `jsonls` [json-lsp] | the vscode JSON server, schema-aware |
+| lua | `lua_ls` [lua-language-server] | the config's own language |
+| markdown | `markdown_oxide` [markdown-oxide] | named by this step |
+| rust | `rust_analyzer` [rust-analyzer] | the official Rust server |
+| sql | `sqls` [sqls] | a language server rather than a formatter; it is the only SQL LSP in the registry |
+| svelte | `svelte` [svelte-language-server] | the language's own server |
+| tailwind | `tailwindcss` [tailwindcss-language-server] | the language's own server |
+| toml | `taplo` [taplo] | the language's own server |
+| typescript | `vtsls` [vtsls] | named by this step; `tsc` [tsc] is installed beside it for its compiler |
+| yaml | `yamlls` [yaml-language-server] | schema-aware, and the compose/YAML dialects hang off it |
+
+- `harper_ls` keeps only `gitcommit`, `gitrebase` and `gitconfig` as its filetypes: its shipped list is every language here, so left alone it would be a second server on each of the other thirteen. Its settings are not this step's (5.3).
+- `tsc` is installed for the compiler binary 5.6 runs, and its own LSP is excluded from the automatic enable list, so `vtsls` stays the only TypeScript server on a buffer.
+- The rename capability is one global entry, `workspace.fileOperations.willRename` in `vim.lsp.config('*')`'s `capabilities`. It is the boolean `true`, not the `{ filters = … }` object LSP documents for the field: taplo deserializes it as a boolean and refuses to initialize with `InvalidParams` when it is a table.
 
 ### 5.2 Diagnostics
 
@@ -311,7 +336,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 - Format-on-save is **off**; `<leader>lf` formats the buffer on demand, forced without a matching formatter.
 - conform formats JS/TS/JSX/TSX/markdown with `oxfmt` first; prettier runs only as the project-level fallback, when the project configures it. `black` is enabled for Python.
-- Mason installs those formatters plus `stylua`, which formats the config's own Lua (1.1); it deliberately skips `rustfmt`, because rustup owns it.
+- The shared list (5.1) installs those formatters plus `stylua`, which formats the config's own Lua (1.1); it deliberately skips `rustfmt`, because rustup owns it.
 
 ### 5.6 Linting and type checking
 
@@ -411,3 +436,8 @@ A value below is decided today or marked as chosen in the step that introduces i
 - A fresh `NVIM_APPNAME=nvim-spec nvim` starts with `:messages` empty and `v:errmsg` `""`. (`Verify:` `:lua =vim.v.errmsg` and `:messages`.)
 - The one known deviation today is the silent `E216` from mini.files' setup (3.4): this step either clears it or, if it is still harmless, records it here as accepted.
 - `Why:` errors that only reach `v:errmsg` are invisible in normal use and survive every later step, so the whole config is checked once, at the end, instead of each step silencing its own.
+
+### 9.2 Alt move action
+
+- The `<M-j>` / `<M-k>` line move (1.3) — the line or selection down / up, with a count and stopped by the buffer edge, in normal, insert and visual mode — is suspected faulty: the human reports something wrong with it and wants it verified and fixed at the end, not now.
+- This section is where it gets reproduced and fixed and where its 1.3 row is either confirmed or corrected; nothing is to be changed about it before then.

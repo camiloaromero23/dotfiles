@@ -1,0 +1,86 @@
+-- SPEC.md 5.1: one tool installer owns installation for every tool this spec names — the servers of
+-- 5.1, the formatters of 5.5 and the linters of 5.6 — through a single `ensure_installed` list.
+-- mason-tool-installer is that installer; Mason is the registry and package manager behind it.
+-- nvim-lspconfig ships the per-server configs (`lsp/<name>.lua` on the runtimepath) that Neovim's own
+-- `vim.lsp.enable` reads, so no server needs an `lspconfig.setup` call; mason-lspconfig is only the
+-- bridge now, translating its server names to Mason package names and enabling each installed one.
+-- vim.pack records one revision per plugin (1.1).
+vim.pack.add {
+  { src = "https://github.com/mason-org/mason.nvim" },
+  { src = "https://github.com/mason-org/mason-lspconfig.nvim" },
+  { src = "https://github.com/neovim/nvim-lspconfig" },
+  { src = "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim" },
+}
+
+-- SPEC.md 5.1: every attached server is told the client supports file renames, so it can answer
+-- `workspace/willRenameFiles` when a file moves. The capability deep-merges over Neovim's own
+-- `make_client_capabilities` defaults. It is the boolean `true`, not the `{ filters = ... }` object
+-- LSP documents for `willRename`: taplo reads the field as a boolean and refuses to initialize with
+-- `InvalidParams` when it is a table.
+vim.lsp.config("*", {
+  capabilities = {
+    workspace = {
+      fileOperations = { willRename = true },
+    },
+  },
+})
+
+-- SPEC.md 5.1: git's own filetypes have no dedicated server in the Mason registry; the language
+-- servers that do claim them are prose checkers, and harper-ls is the one of those that is a single
+-- binary with no runtime. Its filetypes are cut back to git's three so the checker stays off the
+-- other thirteen languages, where it would be a second server on every buffer.
+vim.lsp.config("harper_ls", {
+  filetypes = { "gitcommit", "gitrebase", "gitconfig" },
+})
+
+require("mason").setup()
+
+-- SPEC.md 5.1: starting a server stays in the bridge: it calls `vim.lsp.enable` for every installed
+-- package whose Mason entry names an lspconfig config, including one the installer below adds later
+-- in the same start. Only a language server may be started, so `stylua` and `oxfmt` are excluded
+-- beside `tsc`: nvim-lspconfig ships `lsp/stylua.lua` and `lsp/oxfmt.lua`, and left enabled those two
+-- formatters of 5.5 would attach a formatting client of their own to every Lua, TypeScript, TOML,
+-- JSON, YAML and Markdown buffer, where 5.5 and 5.6 already own formatting. No other tool in the
+-- list has an lspconfig config, so the exclusions end here. `tsc` is excluded because its own LSP
+-- would be the second TypeScript server on a buffer; 5.6 runs its compiler instead.
+require("mason-lspconfig").setup {
+  automatic_enable = { exclude = { "tsc", "stylua", "oxfmt" } },
+}
+
+-- SPEC.md 5.1: the one installation list, by Mason package name, covering what 5.1, 5.5 and 5.6
+-- name. A name the registry does not have raises (`Cannot find package ...`) instead of being
+-- skipped, so a typo cannot leave a tool silently missing. Mason has no `eslint` package, so 5.6's
+-- ESLint CLI has no entry here: its nearest packages, `eslint-lsp` and `eslint_d`, are a language
+-- server and a daemon, not that CLI, and naming one of them would install the wrong tool.
+require("mason-tool-installer").setup {
+  ensure_installed = {
+    -- 5.1: one server per language, each with the package that provides it, plus the `tsc`
+    -- compiler binary.
+    "astro-language-server",
+    "dockerfile-language-server",
+    "gopls",
+    "harper-ls",
+    "json-lsp",
+    "lua-language-server",
+    "markdown-oxide",
+    "rust-analyzer",
+    "sqls",
+    "svelte-language-server",
+    "tailwindcss-language-server",
+    "taplo",
+    "tsc",
+    "vtsls",
+    "yaml-language-server",
+    -- 5.5: the formatters, stylua included; rustfmt is deliberately absent, rustup owns it.
+    "black",
+    "oxfmt",
+    "prettier",
+    "stylua",
+    -- 5.6: the markdown linter nvim-lint runs.
+    "markdownlint-cli2",
+  },
+  -- SPEC.md 5.1: no auto-update. A tool's version only changes when a step changes it, so the start
+  -- check installs what is missing and leaves every installed tool where it is.
+  run_on_start = true,
+  auto_update = false,
+}
