@@ -18,6 +18,10 @@
       "rev": "81570b98ca44b4100b3ddcf8d9ca74b9a9b0c884",
       "src": "https://github.com/bullets-vim/bullets.vim"
     },
+    "conform.nvim": {
+      "rev": "3b3a6a296e1bb25ae31d7f41db53be7913a3ed82",
+      "src": "https://github.com/stevearc/conform.nvim"
+    },
     "fff.nvim": {
       "rev": "eb584015bb6bb77a3f93e84520a8e47379ab8435",
       "src": "https://github.com/dmtrKovalenko/fff.nvim"

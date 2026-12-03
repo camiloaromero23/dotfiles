@@ -33,18 +33,40 @@ vim.lsp.config("harper_ls", {
   filetypes = { "gitcommit", "gitrebase", "gitconfig" },
 })
 
+-- SPEC.md 5.3: inlay hints are on for every client and every buffer, and one key toggles them.
+-- `vim.lsp.inlay_hint.enable(true)` with no buffer filter sets the global switch the capability
+-- framework reads, so it also covers a client that attaches later; <leader>th flips that switch by
+-- asking it for its inverse, which is the documented toggle.
+vim.lsp.inlay_hint.enable(true)
+
+vim.keymap.set("n", "<leader>th", function()
+  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
+end, { desc = "Toggle inlay hints" })
+
+-- SPEC.md 5.3: code lenses stay off globally, and 1.5's autocmd is the only path that turns them on,
+-- buffer by buffer, in markdown. Nothing is written here on purpose, and that absence is the
+-- mechanism: Neovim's per-buffer switch defaults to off, so `vim.lsp.codelens.is_enabled()` reads
+-- `false` for every buffer and only 1.5's `codelens.enable(true, { bufnr })` flips one. The two
+-- levers that look like they belong here are both wrong. A global `vim.lsp.codelens.enable(false)`
+-- is an AND-gate over that per-buffer switch, not a default, so it leaves `is_enabled` `false` on
+-- the very markdown buffer 1.5 enabled; and `textDocument.codeLens = false` is not a valid LSP
+-- shape — markdown-oxide answers `InvalidParams: invalid type: boolean `false`, expected struct
+-- DynamicRegistrationClientCapabilities` and refuses to initialize — so no capability is written
+-- either. 1.5 keeps its `server_capabilities.codeLensProvider` check because a client that does not
+-- advertise lenses has nothing to show.
+
 require("mason").setup()
 
 -- SPEC.md 5.1: starting a server stays in the bridge: it calls `vim.lsp.enable` for every installed
 -- package whose Mason entry names an lspconfig config, including one the installer below adds later
--- in the same start. Only a language server may be started, so `stylua` and `oxfmt` are excluded
--- beside `tsc`: nvim-lspconfig ships `lsp/stylua.lua` and `lsp/oxfmt.lua`, and left enabled those two
--- formatters of 5.5 would attach a formatting client of their own to every Lua, TypeScript, TOML,
--- JSON, YAML and Markdown buffer, where 5.5 and 5.6 already own formatting. No other tool in the
--- list has an lspconfig config, so the exclusions end here. `tsc` is excluded because its own LSP
--- would be the second TypeScript server on a buffer; 5.6 runs its compiler instead.
+-- in the same start. Only a language server may be started, so `stylua` and `oxfmt` are excluded:
+-- nvim-lspconfig ships `lsp/stylua.lua` and `lsp/oxfmt.lua`, and left enabled those two formatters of
+-- 5.5 would attach a formatting client of their own to every Lua, TypeScript, TOML, JSON, YAML and
+-- Markdown buffer, where 5.5 and 5.6 already own formatting. No other tool in the list has an
+-- lspconfig config, so the exclusions end here. `tsc` is deliberately not among them: it is the
+-- TypeScript server of 5.1, and its Mason entry names the lspconfig config `tsc`.
 require("mason-lspconfig").setup {
-  automatic_enable = { exclude = { "tsc", "stylua", "oxfmt" } },
+  automatic_enable = { exclude = { "stylua", "oxfmt" } },
 }
 
 -- SPEC.md 5.1: the one installation list, by Mason package name, covering what 5.1, 5.5 and 5.6
@@ -54,8 +76,8 @@ require("mason-lspconfig").setup {
 -- server and a daemon, not that CLI, and naming one of them would install the wrong tool.
 require("mason-tool-installer").setup {
   ensure_installed = {
-    -- 5.1: one server per language, each with the package that provides it, plus the `tsc`
-    -- compiler binary.
+    -- 5.1: one server per language, each with the package that provides it. `tsc` is both: 5.1's
+    -- TypeScript server (`tsc --lsp`) and the compiler binary 5.6 runs.
     "astro-language-server",
     "dockerfile-language-server",
     "gopls",
@@ -69,7 +91,6 @@ require("mason-tool-installer").setup {
     "tailwindcss-language-server",
     "taplo",
     "tsc",
-    "vtsls",
     "yaml-language-server",
     -- 5.5: the formatters, stylua included; rustfmt is deliberately absent, rustup owns it.
     "black",
