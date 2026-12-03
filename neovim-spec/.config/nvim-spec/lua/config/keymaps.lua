@@ -173,3 +173,11 @@ vim.keymap.set('n', '<leader>bf', function()
     end
   end)
 end, { desc = 'Pick a tab' })
+
+-- SPEC.md 3.4: the primary explorer, anchored on the current file rather than on the cwd, so it opens
+-- at that file's directory with the file revealed. An unnamed buffer has no path to anchor on, so the
+-- explorer falls back to the cwd. `false` keeps that anchor's previous session out of the way.
+vim.keymap.set('n', '<leader>-', function()
+  local path = vim.api.nvim_buf_get_name(0)
+  require('mini.files').open(path ~= '' and path or nil, false)
+end, { desc = 'Open the file explorer at the current file' })

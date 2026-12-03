@@ -92,6 +92,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `jk`, `kj`, `jj` | escape from insert |
 | `<leader>w` | save, forcing a write when the buffer is read-only |
 | `<leader>q` / `<leader>Q` | quit the window, asking `You have unsaved changes. Quit anyway? (y/n) ` and quitting only on `y` / quit every window, discarding changes |
+| `<leader>-` | open the file explorer (3.4) at the current file, in that file's own directory |
 | Alt+arrows | resize windows, 2 cells per press |
 | `<C-q>` | toggle the quickfix list, normal mode only |
 | `<C-d>`, `<C-u>`, `n`, `N` | scroll or jump keeping the cursor centered, `n` and `N` opening the folds at the match |
@@ -117,7 +118,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 1.5 Autocmds and user commands
 
-- Three custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); the other builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step; the third gives the special buffers that are not files — help, checkhealth, quickfix, grug-far, startuptime and the dap, neotest and gitsigns blame panels — a buffer-local `q` that closes the window and deletes the buffer, so every real buffer keeps `q` for macro recording. One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
+- Three custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); another builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step; and the third gives the special buffers that are not files — help, checkhealth, quickfix, grug-far, startuptime and the dap, neotest and gitsigns blame panels — a buffer-local `q` that closes the window and deletes the buffer, so every real buffer keeps `q` for macro recording. One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
 - The vault lives at `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes`: daily notes are `01-daily/YYYY-MM-DD-weekday.md`, created from `Templates/Daily Note.md` with its `{{date:YY-MM-DD-dddd}}` placeholder filled in. The optional offset is a whole number of days: `-1` is yesterday, `1` is tomorrow, empty is today.
 
 ### 1.6 Restarting the config
@@ -213,8 +214,12 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 3.4 File explorer
 
 - `mini.files` opens with `<leader>-` from the current file; navigation is `L` / `H` / `-` / `<CR>`, and the buffer syncs with `<leader>w`. It is primary: a snacks explorer also exists and stays secondary unless a step says otherwise.
-- Renames go through `Snacks.rename`, so the LSP updates imports and the edits are written automatically.
-- `Why:` the rename hook is the whole value of an in-editor explorer for a TypeScript codebase.
+- The four navigation keys are the module's own `go_in`, `go_out`, `go_out_plus` and `go_in_plus` mappings, read as go in, go out, go out and drop the branch to the right, and go in and close the explorer on a file. `<leader>w` takes the place of the module's `synchronize` key instead of standing beside it: one key per action, and buffer-local, so the global force-write of 1.3 keeps its meaning in every other buffer.
+- A preview pane sits beside the focused window, 30 columns focused and 80 for the preview, and `=` is the module's `reset`, which goes back to the anchor directory with its first entry focused.
+- `<leader>-` anchors the explorer on the current file rather than on the cwd: it opens in that file's directory with the file revealed, and falls back to the cwd only for an unnamed buffer.
+- Renames are handled by mini.files' own LSP hooks — `will{Rename,Create,Delete}Files` before the file system action, `did*` after it — which is what updates imports and rewrites the files that point at the old name. There is no snacks rename hook: a second notifier would apply the same workspace edit twice.
+- `Why:` the LSP rename path is the whole value of an in-editor explorer for a TypeScript codebase.
+- Known exception, recorded not silenced: mini.files clears Neovim's default-explorer autocommand groups (`FileExplorer`, `nvim.dir`) and they do not exist yet when this config runs, so `silent!` hides the message but `v:errmsg` keeps `E216: No such group or event: nvim.dir *`. It changes no behaviour; 9.1 is where it is verified and, if needed, silenced.
 
 ### 3.5 Marks and history
 
@@ -380,3 +385,11 @@ A value below is decided today or marked as chosen in the step that introduces i
 - `NVIM_APPNAME=nvim-spec` derives every root from the appname: config from `~/.config/nvim-spec` (symlinked to `neovim-spec/.config/nvim-spec`), data from `~/.local/share/nvim-spec`, state from `~/.local/state/nvim-spec`.
 - That instance grows out of this spec and runs beside — never on top of — `~/.config/nvim`. The two never share config, plugin data or shada, and the old config stays as long as wanted.
 - Open this file inside that instance, so the step and the config implementing it sit in one editor.
+
+## 9. Wrap up
+
+### 9.1 A clean start
+
+- A fresh `NVIM_APPNAME=nvim-spec nvim` starts with `:messages` empty and `v:errmsg` `""`. (`Verify:` `:lua =vim.v.errmsg` and `:messages`.)
+- The one known deviation today is the silent `E216` from mini.files' setup (3.4): this step either clears it or, if it is still harmless, records it here as accepted.
+- `Why:` errors that only reach `v:errmsg` are invisible in normal use and survive every later step, so the whole config is checked once, at the end, instead of each step silencing its own.

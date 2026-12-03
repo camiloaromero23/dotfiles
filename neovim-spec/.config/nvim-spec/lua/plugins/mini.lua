@@ -25,3 +25,29 @@ require("mini.icons").setup {
 
 -- Plugins that only know nvim-web-devicons (2.2) read their icons from mini.icons instead.
 MiniIcons.mock_nvim_web_devicons()
+
+-- SPEC.md 3.4: mini.files is the primary file explorer. The keys it owns inside its own buffers:
+-- go_in opens a directory or a file in the window the explorer was opened from, and keeps it open;
+-- go_in_plus does the same and closes the explorer on a file; go_out focuses the parent directory;
+-- go_out_plus also drops the windows to the right of it; synchronize applies the edits (a rename is
+-- typed into the entry line) and takes the place of the module's own `=`, so one key does one action.
+-- `<leader>w` is buffer-local here, which keeps the global force-write of 1.3 untouched everywhere else.
+-- Its `setup` also clears Neovim's default-explorer groups (`FileExplorer`, `nvim.dir`), which do not
+-- exist yet at this point, so `v:errmsg` keeps an E216 on every start; 9.1 is where that is checked.
+
+require("mini.files").setup {
+  -- SPEC.md 3.4: a preview pane beside the focused window, at the same widths the base config uses.
+  windows = {
+    preview = true,
+    width_focus = 30,
+    width_preview = 80,
+  },
+  mappings = {
+    go_in = "L",
+    go_in_plus = "<CR>",
+    go_out = "H",
+    go_out_plus = "-",
+    synchronize = "<leader>w",
+    reset = "=",
+  },
+}
