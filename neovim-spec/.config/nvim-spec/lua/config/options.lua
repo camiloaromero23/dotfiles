@@ -69,6 +69,9 @@ require("vim._core.ui2").enable {
 vim.o.signcolumn = "yes"
 vim.o.number = true
 vim.o.relativenumber = true
+-- SPEC 1.2: long lines scroll sideways instead of wrapping, in buffers and picker previews alike.
+vim.o.wrap = false
+vim.o.linebreak = true
 vim.o.laststatus = 3 -- one global statusline
 vim.o.scrolloff = 8
 vim.o.sidescrolloff = 8

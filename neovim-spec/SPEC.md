@@ -70,6 +70,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | indent | 2 spaces: `tabstop`, `shiftwidth`, `softtabstop` 2, `expandtab`, `smartindent` |
 | `signcolumn` | always on |
 | `number` / `relativenumber` | both on — the cursor line shows its absolute number, the others their distance from it |
+| `wrap` / `linebreak` | off / on — lines scroll sideways instead of wrapping |
 | `laststatus` | 3 — one global statusline |
 | `ruler` / `showmode` / `showcmd` | off |
 | `scrolloff` / `sidescrolloff` | 8 / 8 |
@@ -176,8 +177,37 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 3.3 Pickers
 
 - One custom layout derived from telescope: results above, input below, preview right, 85% wide × 80% tall.
+- The layout is snacks' picker carrying telescope's shape: the results list over the one-row input in the left box, the preview in the right column, one 85% wide × 80% tall float for every picker of the inventory below, and it scales with the terminal instead of clamping: the float is 85% of the columns, never a fixed minimum, at 200, 120, 100 and 80 columns alike.
+- The chrome is the reference config's (0.4), taken as it stands: `solid` borders where 2.5's `'winborder'` would round the corners, titles centered on list, input and preview with the input carrying `{title}` alone, the preview at 61.25% of the width — the fraction 3.1 gives the file finder's preview — the prompt glyph 2.2 holds, no numbers or sign column in the preview, `<C-n>` / `<C-p>` walking input history while `<C-u>` / `<C-d>` scroll the preview and `<Tab>` / `<S-Tab>` walk the reversed list, and matches ranked by frecency.
 - Inventory: help, highlights, man pages, recent files, registers, keymaps, commands, colorschemes, `.env*` files, other files in the same directory, the file explorer, notes in the Obsidian folder.
 - LSP-aware: buffer diagnostics, workspace diagnostics, document symbols, workspace symbols, quickfix list.
+
+| Keys | Action |
+| --- | --- |
+| `<leader>sh` | help |
+| `<leader>sH` | highlights |
+| `<leader>sM` | man pages |
+| `<leader>sk` | keymaps |
+| `<leader>sC` | commands |
+| `<leader>sc` | command history |
+| `<leader>s"` | registers |
+| `<leader>sd` | workspace diagnostics |
+| `<leader>sD` | buffer diagnostics |
+| `<leader>ss` | document symbols |
+| `<leader>sS` | workspace symbols |
+| `<leader>sq` | quickfix list |
+| `<leader>se` | `.env*` files |
+| `<leader>sF` | the secondary snacks explorer (3.4) |
+| `<leader>fr` | recent files |
+| `<leader>uC` | colorschemes |
+| `<leader>s.` | other files in the current file's directory |
+| `<leader>sn` | notes in the Obsidian vault |
+
+- `<leader>sf` / `<leader>st` / `<leader>sz` / `<leader>*` are the file finder's (3.1, 3.2), `<leader>r` is grug-far's (3.2) and `<leader>bf` the buffer picker's (1.4); they are not part of this surface.
+- Three of those rows reach sources of this step's own: `<leader>se` lists the `.env*` files anywhere under the project root, `<leader>s.` the files beside the current one without recursing, `<leader>sn` the markdown notes under the vault of 1.5. `<leader>se` and `<leader>sF` are the keys the base config already carries for the `.env` picker and the file explorer.
+- `<leader>sF` is the file explorer's own key: the snacks explorer of 3.4 opens there, and it is the one row above that keeps its source's own narrow sidebar layout instead of this surface's float.
+- An empty result set still opens the picker: a project with no `.env*` file shows an empty list under its title rather than nothing at all.
+- The reference config's other picker keys are not adopted: each one either repeats a row above under a different letter or belongs to another step's surface (3.4, 3.5, 6.3).
 - `Why:` one picker surface with one layout beats one layout per plugin.
 
 ### 3.4 File explorer
