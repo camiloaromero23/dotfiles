@@ -130,7 +130,11 @@ keymap or preset here sets a title.
 it reads the session's windows (its tabs, in tab order) with `session.view` and
 asks `client.tab.goto` for the smaller of the pressed number and that count. A
 number past the last tab therefore lands on the last tab, like Cmd+1…9 in the
-app, where `client.tab.goto` on its own refuses that index instead.
+app, where `client.tab.goto` on its own refuses that index instead. The goto is
+queued with `rex.client.queue`, so it runs after the action returns on the
+client that invoked it: the app the key was pressed in. Other apps attached to
+the same session (an iPhone, say) never make the target ambiguous, because no
+client is ever picked by hand.
 
 Pane focus wraps at the edge, the way tmux `select-pane` does: with two panes,
 `prefix h` from the left pane lands on the right one.
@@ -324,13 +328,12 @@ asks the client for the other choice. macOS stores the composing choice as
 choices' stored values land on the "anything else" row above, so a third state
 never traps the toggle.
 
-The action asks an app client to perform the setting through `client.perform`,
-targeting the app showing the session the key was pressed in, and falling back to
-the only connected app client. With no app client connected, it fails with
-`toggle Option key found no Rex app to act on`. It reads the preference with
-`/usr/bin/defaults`, so `defaults read com.superlogical.rex
-Workspace.terminalOptionKeyBehavior` always shows the state the next press acts
-on.
+The action queues the setting with `rex.client.queue` for the client that invoked
+it, the app the key was pressed in, so it runs after the action returns and more
+than one connected app (a Mac plus an iPhone on the same session) is fine. It
+reads the preference with `/usr/bin/defaults`, so `defaults read
+com.superlogical.rex Workspace.terminalOptionKeyBehavior` always shows the state
+the next press acts on.
 
 ## Resize mode
 
@@ -380,9 +383,12 @@ at all.
 ## Notes
 
 - The Option key toggle needs `Workspace.terminalOptionKeyBehavior` readable in
-  the server's environment, and at least one Rex app client connected. It is the
-  only shortcut here that reads a macOS preference, because the settings action
-  that changes it cannot report the current choice.
+  the server's environment. It is the only shortcut here that reads a macOS
+  preference, because the settings action that changes it cannot report the
+  current choice.
+- `goto_tab` and `toggle_option_key` queue their client action, so they need a
+  client to invoke them: press the key from a Rex app. `rex do` on its own has
+  no invoking client and fails with `no client is targeted. Use -C.`
 - Rex resolves the client's defaults, then this file, then shortcuts saved in
   the app itself. A shortcut saved with **Change Shortcut…** wins over this
   file.
@@ -401,17 +407,18 @@ rex-session-manager menu projects                   # presets the binary sees
 The Lua tests were removed by request; the binary's unit and CLI tests
 (`cargo test`) cover the session logic. The config check validates loading only.
 
-The Option key toggle is checked by running it, not by pressing it, and by
-putting the setting back:
+The Option key toggle is checked by pressing `Ctrl+A` then `Shift+O` twice and
+reading the preference back:
 
 ```bash
 defaults read com.superlogical.rex Workspace.terminalOptionKeyBehavior
-rex do toggle_option_key            # composesText or leftActsAsAlt
-rex do toggle_option_key            # the other one
 ```
 
-`goto_tab` is checked in a session with fewer than nine tabs: `rex do goto_tab
-index=9` focuses the last tab, and `index=1` the first.
+The first press stores `composesText` or `leftActsAsAlt` and the second the other
+one, so pressing again restores it. `goto_tab` is checked in a session with
+fewer than nine tabs: `Ctrl+A` `9` focuses the last tab, and `Ctrl+A` `1` the
+first. Both queue their client action (see Notes), so the check is the key press
+in an app, not `rex do`.
 
 For a visual check, close the picker, reload with `Ctrl+A` then `Shift+R`, and
 reopen it. Check cancellation against disposable sessions; only test confirmed
