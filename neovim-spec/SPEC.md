@@ -259,6 +259,9 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 4.4 Markdown authoring
 
 - `render-markdown` renders markdown and codecompanion buffers in place. Bullet continuation and renumbering for markdown, text and gitcommit.
+- The renderer is `MeanderingProgrammer/render-markdown.nvim`; the second filetype is its own `file_types` option, set to `markdown` and `codecompanion`. codecompanion itself is installed by no step, so that entry is inert until a buffer of the filetype exists — the plugin registers the filetype and nothing else about codecompanion is configured here.
+- The look is the base config's, which gets it from LazyVim's markdown extra; the four groups where that differs from the plugin's own defaults are written out, since otherwise a rebuild takes the defaults and renders differently: `heading` with `sign = false` and `icons = {}`, `code` with `sign = false`, `width = "block"` and `right_pad = 1`, and `checkbox.enabled = false`, so a task list shows its literal `[ ]` / `[x]` instead of icons. Everything else is the plugin's default because both configs already agree on it: the `sign` block stays enabled, bullets stay `● ○ ◆ ◇`, code keeps its `󰢱 lua` language badge, and pipe tables keep their border.
+- The bullet plugin is `bullets-vim/bullets.vim`, the base config's plugin, and it owns both halves: its `<CR>` mapping continues the item and `bullets_renumber_on_change` is on, so an insertion in the middle of an ordered list renumbers the items after it. Its filetypes are `markdown`, `text` and `gitcommit`, listed in `bullets_enabled_file_types` rather than left to the plugin's default.
 
 ### 4.5 Structural editing
 
