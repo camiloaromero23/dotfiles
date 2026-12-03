@@ -76,6 +76,27 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
+-- SPEC.md 4.1: the fourth custom autocmd group starts Treesitter features for a buffer whose
+-- language has a parser, and stays silent when it has none: parsers are installed on demand with
+-- :TSInstall, so an absent one is the normal state, not an error.
+local treesitter_ft = vim.api.nvim_create_augroup('TreesitterFileType', { clear = true })
+
+vim.api.nvim_create_autocmd('FileType', {
+  group = treesitter_ft,
+  desc = 'Start Treesitter highlighting and indent when a parser exists',
+  callback = function(args)
+    -- get_lang maps a filetype onto its parser language; language.add loads that parser and is the
+    -- documented availability check, returning false when the parser is not installed.
+    local lang = vim.treesitter.language.get_lang(args.match)
+    if not lang or not vim.treesitter.language.add(lang) then
+      return
+    end
+    -- Highlighting and folding are Neovim's; indent is the plugin's experimental indentexpr.
+    vim.treesitter.start(args.buf, lang)
+    vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+  end,
+})
+
 -- SPEC.md 1.5: one user command, :DailyNote [offset], over one vault-path source.
 -- The picker (3.3) and the daily-note shortcuts (3.5) read the same value.
 vim.g.obsidian_vault_path = vim.fn.expand '$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes'

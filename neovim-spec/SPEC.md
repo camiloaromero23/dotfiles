@@ -57,7 +57,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - `init.lua` is the entry point: it loads the option, keymap, autocmd and plugin modules and nothing else.
 - `vim.pack` manages plugins: no manager to clone, no bootstrap step from a fresh machine to a working config (`Verify:` `:help vim.pack`).
 - One file per concern — options, keymaps, autocmds, LSP helpers, user icons — and plugins grouped by topic under `lua/plugins/`.
-- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `web_utils`, `diagnostics`, `dap`, `bufferline`, `fff`, `harpoon`, `which-key`, `icons`, `todos`, `test`, `silicon`, `outline`, `rainbow`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `supermaven`, `grug`, `bullets`, `ghostty`, `undotree`. The outline plugin stays configured with keymaps disabled.
+- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `web_utils`, `diagnostics`, `dap`, `bufferline`, `fff`, `harpoon`, `which-key`, `icons`, `todos`, `test`, `silicon`, `outline`, `rainbow`, `treesitter`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `supermaven`, `grug`, `bullets`, `ghostty`, `undotree`. The outline plugin stays configured with keymaps disabled.
 - stylua owns Lua formatting: 2 spaces, 120 columns, no call parentheses. Every plugin resolves to one revision recorded beside this spec, so a rebuild elsewhere reproduces the set; file name and format are the implementation's choice (`Verify:` `:help vim.pack`).
 - `Why:` one file per concern keeps a step's diff small and reviewable.
 - Do not restructure this layout unless a step says so.
@@ -118,7 +118,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 1.5 Autocmds and user commands
 
-- Three custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); another builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step; and the third gives the special buffers that are not files — help, checkhealth, quickfix, grug-far, startuptime and the dap, neotest and gitsigns blame panels — a buffer-local `q` that closes the window and deletes the buffer, so every real buffer keeps `q` for macro recording. One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
+- Four custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); another builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step; the third gives the special buffers that are not files — help, checkhealth, quickfix, grug-far, startuptime and the dap, neotest and gitsigns blame panels — a buffer-local `q` that closes the window and deletes the buffer, so every real buffer keeps `q` for macro recording; and the fourth starts Treesitter highlighting and indent on `FileType`, but only for a language whose parser is installed (4.1). One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
 - The vault lives at `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes`: daily notes are `01-daily/YYYY-MM-DD-weekday.md`, created from `Templates/Daily Note.md` with its `{{date:YY-MM-DD-dddd}}` placeholder filled in. The optional offset is a whole number of days: `-1` is yesterday, `1` is tomorrow, empty is today.
 
 ### 1.6 Restarting the config
@@ -239,8 +239,10 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 4.1 Treesitter
 
-- nvim-treesitter tracks the `main` branch; highlighting, indent and folding are all enabled, defined by this config itself. Folds come from Treesitter via `foldmethod=expr` and a foldexpr, with customized glyphs.
+- nvim-treesitter tracks the `main` branch; highlighting, indent and folding are all enabled, defined by this config itself. Folds come from Treesitter via `foldmethod=expr` and a foldexpr, with customized glyphs, and start open: `foldlevel` and `foldlevelstart` are 99, so no fold is closed on the window at hand or on the ones opened later.
 - Parsers install on demand: a `FileType` autocmd starts highlighting and Treesitter indent when a parser exists. The installed set is decided at runtime; read it with `:checkhealth nvim-treesitter`, never from this document.
+- The install command is the plugin's own `:TSInstall {language}`; nothing installs a parser at startup, so a language no step has opened yet costs one command, and `:TSUpdate` brings installed parsers to the revisions this plugin revision pins.
+- The API decisions, which the `main` branch does not share with `master`: highlighting starts with Neovim's `vim.treesitter.start(bufnr, lang)`, indent is the plugin's `v:lua.require'nvim-treesitter'.indentexpr()` assigned to the buffer's `indentexpr`, and folds are Neovim's `v:lua.vim.treesitter.foldexpr()` assigned to `foldexpr` beside `foldmethod` `expr`, drawing the 1.2 fillchars. The `FileType` autocmd calls `vim.treesitter.language.add(lang)` first and returns when it finds no parser, which is the availability check. The plugin's `setup()` is not called: its defaults already install into `stdpath('data')/site`, which is on `runtimepath`.
 - `Why:` install parsers on demand; a fixed parser list is a startup and disk cost with no benefit for languages never opened.
 
 ### 4.2 Injections
