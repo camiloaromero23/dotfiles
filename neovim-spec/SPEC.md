@@ -247,7 +247,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 4.2 Injections
 
-- One local query extension adds GraphQL highlighting inside ECMAScript template strings, for a `/* gql */` marker and a `#graphql` prefix; it is `; extends`-scoped, so upstream queries survive.
+- One local query extension adds GraphQL highlighting inside ECMAScript template strings for a `/* gql */` marker; it is `; extends`-scoped, so upstream queries survive. The `#graphql` prefix is already covered by the shipped `ecma` injections, so the extension does not duplicate it.
 
 ### 4.3 Colors and todos
 
