@@ -32,7 +32,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | git | fetches the plugin revisions `vim.pack` installs; holds the config repo |
 | tree-sitter CLI + C compiler | builds parsers from source on the treesitter `main` branch |
 | curl and tar | parser and prebuilt-binary downloads |
-| Node.js + npm | installs most servers and formatters; runs the JS debug adapter |
+| Node.js + npm | installs most servers and formatters |
 | python3 ≥ 3.10 | builds Mason's pypi packages; `black` refuses to install on an older interpreter |
 | ripgrep | backs text search, including the `.env` picker |
 | fd | not named in any file of this config; the primary file finder is fff, which walks the filesystem itself. Needed only if a kept picker shells out to it — decided in that step |
@@ -58,7 +58,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - `init.lua` is the entry point: it loads the option, keymap, autocmd and plugin modules and nothing else.
 - `vim.pack` manages plugins: no manager to clone, no bootstrap step from a fresh machine to a working config (`Verify:` `:help vim.pack`).
 - One file per concern — options, keymaps, autocmds, LSP helpers, user icons — and plugins grouped by topic under `lua/plugins/`.
-- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `web_utils`, `diagnostics`, `dap`, `bufferline`, `fff`, `harpoon`, `which-key`, `icons`, `todos`, `test`, `silicon`, `outline`, `rainbow`, `treesitter`, `treesj`, `template-string`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `supermaven`, `grug`, `bullets`, `ghostty`, `undotree`. The outline plugin stays configured with keymaps disabled.
+- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `web_utils`, `diagnostics`, `bufferline`, `fff`, `harpoon`, `which-key`, `icons`, `todos`, `silicon`, `outline`, `rainbow`, `treesitter`, `treesj`, `template-string`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `supermaven`, `grug`, `bullets`, `ghostty`, `undotree`. The outline plugin stays configured with keymaps disabled.
 - stylua owns Lua formatting: 2 spaces, 120 columns, no call parentheses. Every plugin resolves to one revision recorded beside this spec, so a rebuild elsewhere reproduces the set; file name and format are the implementation's choice (`Verify:` `:help vim.pack`).
 - `Why:` one file per concern keeps a step's diff small and reviewable.
 - Do not restructure this layout unless a step says so.
@@ -107,7 +107,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `<leader>8` | pre-fill a whole-file replace for the word under the cursor: case-sensitive `gI`, cursor at the end of the replacement |
 | `<leader>p` (visual) | paste without clobbering the yank register |
 | `<leader>/` | toggle a comment through `gc`: `gcl` on the line, the selection in visual mode |
-| q (panel buffers only) | close help, quickfix, grug-far, diagnostics and test panels |
+| q (panel buffers only) | close help, quickfix, grug-far and diagnostics panels |
 
 - `Why:` `<leader>/` for comments keeps `gc` free for operators.
 - This table lists the core mappings that exist today; plugin mappings live in that plugin's section. Nothing arrives from anywhere else, and `<leader>qq` is not defined.
@@ -123,7 +123,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 1.5 Autocmds and user commands
 
-- Four custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); another builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step; the third gives the special buffers that are not files — help, checkhealth, quickfix, grug-far, startuptime and the dap, neotest and gitsigns blame panels — a buffer-local `q` that closes the window and deletes the buffer, so every real buffer keeps `q` for macro recording; and the fourth starts Treesitter highlighting and indent on `FileType`, but only for a language whose parser is installed (4.1). One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
+- Four custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); another builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step; the third gives the special buffers that are not files — help, checkhealth, quickfix, grug-far, startuptime and the gitsigns blame panels — a buffer-local `q` that closes the window and deletes the buffer, so every real buffer keeps `q` for macro recording; and the fourth starts Treesitter highlighting and indent on `FileType`, but only for a language whose parser is installed (4.1). One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
 - The vault lives at `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes`: daily notes are `01-daily/YYYY-MM-DD-weekday.md`, created from `Templates/Daily Note.md` with its `{{date:YY-MM-DD-dddd}}` placeholder filled in. The optional offset is a whole number of days: `-1` is yesterday, `1` is tomorrow, empty is today.
 
 ### 1.6 Restarting the config
@@ -147,7 +147,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 2.3 Statusline
 
 - lualine, one global bar (`laststatus` 3), hidden on the starter page. Left: git branch, project root name, diagnostic counts, filetype icon, pretty path.
-- Right: recording state, the last normal-mode command as its count and keys (`12j`), dap session status when one exists, `line:column`. Far right: `percent/lines` on a colored block, palette from catppuccin when available.
+- Right: recording state, the last normal-mode command as its count and keys (`12j`), `line:column`. Far right: `percent/lines` on a colored block, palette from catppuccin when available.
 
 ### 2.4 Bufferline
 
@@ -283,7 +283,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - One tool installer, `WhoIsSethDaniel/mason-tool-installer.nvim`, owns installation for every tool this spec names — servers here, formatters (5.5) and linters (5.6) — through one Mason-package `ensure_installed` list. No auto-update: a tool moves only when a step moves it. Starting a server stays `vim.lsp.enable`'s job, never the installer's.
 - **Fourteen languages, each with a working server:** astro, docker, git, go, json, lua, markdown, rust, sql, svelte, tailwind, toml, typescript (with `tsc`), yaml. Which server serves which language is the implementation's choice unless this spec names one.
 - Named: typescript is `vtsls` and markdown is `markdown-oxide`.
-- **Beyond the languages:** the `black` Python formatter, prettier (5.5), ESLint linting (5.6), neotest with its Vitest adapter (5.8), Supermaven completion (7.1), and the JS debug adapter on `node`. Every attached server is told the client supports file renames.
+- **Beyond the languages:** the `black` Python formatter, prettier (5.5), ESLint linting (5.6), and Supermaven completion (7.1). Every attached server is told the client supports file renames.
 - `Why:` one TypeScript server with the workspace SDK makes source definitions and organize-imports work; two servers on one buffer fight.
 - The Mason half is `mason-org/mason.nvim`, its bridge to the built-in client is `mason-org/mason-lspconfig.nvim`, and `neovim/nvim-lspconfig` supplies the per-server `lsp/<name>.lua` configs. The bridge translates a server name to its Mason package and calls `vim.lsp.enable` for every installed server, so no server gets an `lspconfig.setup` call and nothing else enables one; installing them belongs to the tool installer above. `vim.lsp.enable` is only ever handed a language server: nvim-lspconfig also ships `lsp/stylua.lua` and `lsp/oxfmt.lua` for two of the formatters the shared list installs, and enabling those would attach a second, formatting client to the buffers 5.5 and 5.6 own, so they stay out of the enable list beside `tsc`.
 - The list is checked on every start, headless included. `--headless +qa` quits before that check runs, so a first headless start installs the plugins and no tool; a headless run that stays alive installs the same list an interactive one does.
@@ -323,6 +323,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - `vtsls`: workspace TypeScript SDK, symbols movable between files, inlay hints capped at 30 characters, server-side fuzzy completion on. Extra keys: `gD` source definition, `gR` file references, `<leader>lo` organize imports, `<leader>lv` pick the TS version.
 - `cssls` ignores unknown at-rules in css/less/scss and supports single files; `markdown_oxide` gets the completion client's LSP capabilities plus dynamic watched-file registration, so it can create unresolved notes.
 - Inlay hints are on globally and toggleable with `<leader>th`; code lenses off globally, with the markdown exception in 1.5.
+- `lua_ls` is told this Neovim's Lua is LuaJIT, and gets two libraries: Neovim's own `---@meta` annotations under `$VIMRUNTIME/lua`, and this config's `types/` stub directory — both built at runtime from `vim.env.VIMRUNTIME` and `vim.fn.stdpath("config")`, so they follow a mise upgrade and the checkout instead of a hardcoded path. Rex ships no Lua definitions, so `types/rex.lua` is a hand-written stub of its published API: `rex` becomes a typed global with signatures, and `diagnostics.globals` stays empty, so a misspelled member is flagged rather than silenced. `runtime.version` is client-wide — one LuaJIT value covers this config and the Lua 5.1 Rex runs; a workspace needing true 5.1 strictness carries its own `.luarc.json`.
 
 ### 5.4 Completion
 
@@ -348,10 +349,6 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 - `K` is a custom multi-client hover: every attached server is queried, results listed with client names when there is more than one, an open float focused.
 - `<leader>la` code action, `<leader>ll` code lens, `<leader>lr` rename; `gd` and its siblings belong to this config's keymap set too — nothing above supplies them — checked with `:verbose map gd`.
-
-### 5.8 Tests and debugging
-
-- neotest with a Vitest adapter; `nvim-dap` with a `pwa-node` adapter on `localhost` and "Launch file" / "Attach" configurations for JS/TS. The statusline's dap segment reads session state (2.3), so a dap step keeps it working.
 
 ## 6. Git
 

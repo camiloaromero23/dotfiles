@@ -43,18 +43,14 @@ vim.api.nvim_create_autocmd('FileType', {
   group = close_with_q,
   desc = 'Close these special buffers with q',
   -- Only the filetypes this config can show: help, checkhealth, quickfix and startuptime are
-  -- built in, grug-far is 3.2, and the dap, neotest and gitsigns blame panels arrive in 5.8
-  -- and 6.1. `man` stays out because its own ftplugin already closes it, and `lspinfo` stays
-  -- out because this Neovim no longer ships `:LspInfo`, so nothing here opens that buffer.
+  -- built in, grug-far is 3.2, and the gitsigns blame panel arrives in 6.1. `man` stays out because
+  -- its own ftplugin already closes it, and `lspinfo` stays out because this Neovim no longer ships
+  -- `:LspInfo`, so nothing here opens that buffer.
   pattern = {
     'checkhealth',
-    'dap-float',
     'gitsigns-blame',
     'grug-far',
     'help',
-    'neotest-output',
-    'neotest-output-panel',
-    'neotest-summary',
     'qf',
     'startuptime',
   },

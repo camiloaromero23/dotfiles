@@ -310,22 +310,6 @@ require("lualine").setup {
         cond = function() return action.shown ~= "" end,
         color = function() return { fg = hl "Statement" } end,
       },
-      -- dap session status (5.8 adds dap): nothing when dap is absent or no session exists.
-      {
-        function()
-          local dap_ok, dap = pcall(require, "dap")
-          if not dap_ok then
-            return ""
-          end
-          local status = dap.status()
-          return status ~= "" and (icons.diagnostics.Debug .. " " .. status) or ""
-        end,
-        cond = function()
-          local dap_ok, dap = pcall(require, "dap")
-          return dap_ok and dap.status() ~= ""
-        end,
-        color = function() return { fg = hl "Debug" } end,
-      },
       { "location", padding = { left = 0, right = 1 } },
     },
     lualine_y = {},
