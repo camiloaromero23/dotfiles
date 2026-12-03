@@ -62,9 +62,11 @@ require("mason").setup()
 -- in the same start. Only a language server may be started, so `stylua` and `oxfmt` are excluded:
 -- nvim-lspconfig ships `lsp/stylua.lua` and `lsp/oxfmt.lua`, and left enabled those two formatters of
 -- 5.5 would attach a formatting client of their own to every Lua, TypeScript, TOML, JSON, YAML and
--- Markdown buffer, where 5.5 and 5.6 already own formatting. No other tool in the list has an
--- lspconfig config, so the exclusions end here. `tsc` is deliberately not among them: it is the
--- TypeScript server of 5.1, and its Mason entry names the lspconfig config `tsc`.
+-- Markdown buffer, where 5.5 and 5.6 already own formatting. `tsc` is deliberately not among them: it
+-- is the TypeScript server of 5.1, and its Mason entry names the lspconfig config `tsc`. Neither is
+-- `oxlint`: `lsp/oxlint.lua` is the oxc project's own editor recommendation for the JavaScript family
+-- — `oxlint --lsp`, with the `oxc.fixAll` code action and in-memory diagnostics a CLI run cannot
+-- offer — so it is the server 5.6's linting runs on, and the exclusions end here.
 require("mason-lspconfig").setup {
   automatic_enable = { exclude = { "stylua", "oxfmt" } },
 }
@@ -72,8 +74,8 @@ require("mason-lspconfig").setup {
 -- SPEC.md 5.1: the one installation list, by Mason package name, covering what 5.1, 5.5 and 5.6
 -- name. A name the registry does not have raises (`Cannot find package ...`) instead of being
 -- skipped, so a typo cannot leave a tool silently missing. Mason has no `eslint` package, so 5.6's
--- ESLint CLI has no entry here: its nearest packages, `eslint-lsp` and `eslint_d`, are a language
--- server and a daemon, not that CLI, and naming one of them would install the wrong tool.
+-- ESLint CLI arrives through `eslint_d`, the package that carries it, and its Markdown rule switch
+-- through `markdownlint`, the package whose binary takes one on the command line (5.6).
 require("mason-tool-installer").setup {
   ensure_installed = {
     -- 5.1: one server per language, each with the package that provides it. `tsc` is both: 5.1's
@@ -97,8 +99,18 @@ require("mason-tool-installer").setup {
     "oxfmt",
     "prettier",
     "stylua",
-    -- 5.6: the markdown linter nvim-lint runs.
+    -- 5.6: the linters. `oxlint` is the JavaScript-family linter, and its Mason package is the binary
+    -- the bridge above starts as `oxlint --lsp` (5.6); `eslint_d` is the runner's linter, the npm
+    -- package that bundles the ESLint CLI, and it runs only where the project has an ESLint
+    -- configuration of its own. Mason has no `eslint` package, and its other ESLint entry,
+    -- `eslint-lsp`, is a language server rather than that CLI. `markdownlint` (npm markdownlint-cli) is
+    -- the package whose binary takes `--disable MD013` on the command line, which is how 5.6 switches
+    -- that rule off; `markdownlint-cli2` takes its rules only from a config file, so 5.6 does not run
+    -- it — removing it from this list is a change no step has made.
+    "eslint_d",
+    "markdownlint",
     "markdownlint-cli2",
+    "oxlint",
   },
   -- SPEC.md 5.1: no auto-update. A tool's version only changes when a step changes it, so the start
   -- check installs what is missing and leaves every installed tool where it is.
