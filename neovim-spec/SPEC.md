@@ -66,7 +66,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 | Setting | Value |
 | --- | --- |
-| leader / local leader | Space |
+| leader / local leader | Space / backslash |
 | indent | 2 spaces: `tabstop`, `shiftwidth`, `softtabstop` 2, `expandtab`, `smartindent` |
 | `signcolumn` | always on |
 | `number` / `relativenumber` | both on — the cursor line shows its absolute number, the others their distance from it |
@@ -100,6 +100,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `<leader>8` | pre-fill a whole-file replace for the word under the cursor: case-sensitive `gI`, cursor at the end of the replacement |
 | `<leader>p` (visual) | paste without clobbering the yank register |
 | `<leader>/` | toggle a comment through `gc`: `gcl` on the line, the selection in visual mode |
+| q (panel buffers only) | close help, quickfix, grug-far, diagnostics and test panels |
 
 - `Why:` `<leader>/` for comments keeps `gc` free for operators.
 - This table lists the core mappings that exist today; plugin mappings live in that plugin's section. Nothing arrives from anywhere else, and `<leader>qq` is not defined.
@@ -115,7 +116,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 1.5 Autocmds and user commands
 
-- Two custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); the other builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step. One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
+- Three custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); the other builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step; the third gives the special buffers that are not files — help, checkhealth, quickfix, grug-far, startuptime and the dap, neotest and gitsigns blame panels — a buffer-local `q` that closes the window and deletes the buffer, so every real buffer keeps `q` for macro recording. One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
 - The vault lives at `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes`: daily notes are `01-daily/YYYY-MM-DD-weekday.md`, created from `Templates/Daily Note.md` with its `{{date:YY-MM-DD-dddd}}` placeholder filled in. The optional offset is a whole number of days: `-1` is yesterday, `1` is tomorrow, empty is today.
 
 ### 1.6 Restarting the config
@@ -168,7 +169,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 3.2 Grep
 
-- `<leader>st` live-greps through fff, `<leader>sz` greps in fuzzy+plain mode, `<leader>*` greps the word under the cursor; the snacks equivalents are off. `<leader>r` is project-wide search-and-replace through grug-far, pre-filled with the current file extension as filter.
+- `<leader>st` live-greps through fff, `<leader>sz` greps in fuzzy+plain mode, `<leader>*` greps the word under the cursor; the snacks equivalents are off. `<leader>r` is project-wide search-and-replace through grug-far, pre-filled with the current file extension as filter, in a full-height split on the right.
 - Those three fff triggers are mapped in the file finder's plugin file (3.1); this section still owns grug-far's `<leader>r` and turning the snacks equivalents off.
 - `Why:` grug-far shows the full result set as editable text, which is what makes a bulk replace reviewable before applying it.
 

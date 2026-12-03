@@ -1,4 +1,4 @@
--- SPEC.md 1.5: the only custom autocmd group refreshes code lenses for markdown buffers only.
+-- SPEC.md 1.5: the first custom autocmd group refreshes code lenses for markdown buffers only.
 local group = vim.api.nvim_create_augroup('MarkdownCodeLens', { clear = true })
 
 -- 5.3 turns code lenses off globally, so only a client that advertises them counts here.
@@ -32,6 +32,47 @@ vim.api.nvim_create_autocmd({ 'BufEnter', 'CursorHold', 'InsertLeave', 'TextChan
   desc = 'Refresh code lenses in markdown buffers only',
   callback = function(args)
     refresh_markdown_codelens(args.buf)
+  end,
+})
+
+-- SPEC.md 1.5: the third custom autocmd group makes `q` quit these panels, buffer-locally,
+-- so the key keeps its normal-mode meaning (macro recording) in every real buffer.
+local close_with_q = vim.api.nvim_create_augroup('CloseWithQ', { clear = true })
+
+vim.api.nvim_create_autocmd('FileType', {
+  group = close_with_q,
+  desc = 'Close these special buffers with q',
+  -- Only the filetypes this config can show: help, checkhealth, quickfix and startuptime are
+  -- built in, grug-far is 3.2, and the dap, neotest and gitsigns blame panels arrive in 5.8
+  -- and 6.1. `man` stays out because its own ftplugin already closes it, and `lspinfo` stays
+  -- out because this Neovim no longer ships `:LspInfo`, so nothing here opens that buffer.
+  pattern = {
+    'checkhealth',
+    'dap-float',
+    'gitsigns-blame',
+    'grug-far',
+    'help',
+    'neotest-output',
+    'neotest-output-panel',
+    'neotest-summary',
+    'qf',
+    'startuptime',
+  },
+  callback = function(args)
+    vim.bo[args.buf].buflisted = false
+    -- Deferred as the reference does: the buffer's own filetype plugin has not returned yet.
+    -- Re-checked because the buffer can be gone by then, and mapping a dead buffer raises.
+    vim.schedule(function()
+      if not vim.api.nvim_buf_is_valid(args.buf) then
+        return
+      end
+      vim.keymap.set('n', 'q', function()
+        -- Both steps are guarded: on a second press the window and the buffer are already gone, and
+        -- closing either again would raise instead of being a no-op.
+        pcall(vim.cmd.close)
+        pcall(vim.api.nvim_buf_delete, args.buf, { force = true })
+      end, { buffer = args.buf, silent = true, desc = 'Quit buffer' })
+    end)
   end,
 })
 

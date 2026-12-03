@@ -1,6 +1,6 @@
--- SPEC.md 1.2: leader and local leader first, so every module loaded after this inherits them.
+-- SPEC.md 1.2: leader is a space, local leader a backslash; set first, so every later module inherits both.
 vim.g.mapleader = " "
-vim.g.maplocalleader = " "
+vim.g.maplocalleader = "\\"
 
 vim.o.tabstop = 2
 vim.o.shiftwidth = 2
