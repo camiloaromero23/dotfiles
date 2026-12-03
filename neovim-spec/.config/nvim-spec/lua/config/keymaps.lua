@@ -28,6 +28,29 @@ vim.keymap.set('n', '<M-Down>', '<Cmd>resize -2<CR>', { desc = 'Make the window 
 vim.keymap.set('n', '<M-Right>', '<Cmd>vertical resize +2<CR>', { desc = 'Make the window 2 columns wider' })
 vim.keymap.set('n', '<M-Left>', '<Cmd>vertical resize -2<CR>', { desc = 'Make the window 2 columns narrower' })
 
+-- Moving the current line, or the selection, with Alt+j/Alt+k. Normal and visual mode keep the cursor on the
+-- moved text and reindent it; insert mode leaves and re-enters insert at the same column. A count moves that
+-- many lines. :move raises E16 past either end of the buffer, so the target is clamped to it: the first line
+-- pushed up, the last line pushed down and a count with less room left than it asks for stop at the edge.
+vim.keymap.set('n', '<M-j>', '<Cmd>execute "move " . min([line("$"), line(".") + v:count1])<CR>==', {
+  desc = 'Move the line or selection down',
+})
+vim.keymap.set('n', '<M-k>', '<Cmd>execute "move " . max([0, line(".") - v:count1 - 1])<CR>==', {
+  desc = 'Move the line or selection up',
+})
+vim.keymap.set('i', '<M-j>', '<Esc><Cmd>execute "move " . min([line("$"), line(".") + 1])<CR>==gi', {
+  desc = 'Move the line or selection down',
+})
+vim.keymap.set('i', '<M-k>', '<Esc><Cmd>execute "move " . max([0, line(".") - 2])<CR>==gi', {
+  desc = 'Move the line or selection up',
+})
+vim.keymap.set('v', '<M-j>', [[:<C-u>execute "'<,'>move " . min([line('$'), line("'>") + v:count1])<CR>gv=gv]], {
+  desc = 'Move the line or selection down',
+})
+vim.keymap.set('v', '<M-k>', [[:<C-u>execute "'<,'>move " . max([0, line("'<") - v:count1 - 1])<CR>gv=gv]], {
+  desc = 'Move the line or selection up',
+})
+
 -- Quickfix: close the window when it is open, open it otherwise. An empty list opens an empty window.
 vim.keymap.set('n', '<C-q>', function()
   if vim.fn.getqflist { winid = 0 }.winid ~= 0 then

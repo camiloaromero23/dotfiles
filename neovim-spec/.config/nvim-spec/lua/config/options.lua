@@ -83,6 +83,17 @@ vim.o.hlsearch = false
 -- Extended to <,>,[,],h,l; Neovim's b,s defaults stay.
 vim.o.whichwrap = "b,s,<,>,[,],h,l"
 
+-- SPEC 1.2: tabs and trailing spaces are made visible: a tab shows as "> " and each trailing space
+-- as "-" ('listchars' is already Neovim's default here, so only the boolean is set), and the cursor
+-- line is painted.
+vim.o.list = true
+vim.o.cursorline = true
+
+-- SPEC 1.2: a blockwise selection stays a rectangle past the end of a short line, so <C-v> over a
+-- ragged block highlights the same empty cells the reference highlights; the default stops the
+-- rectangle at the shortest line's end.
+vim.o.virtualedit = "block"
+
 -- Fold and diff glyphs only: appending keeps Neovim's other fillchars defaults.
 -- Nerd Font: foldopen U+F078 chevron-down, foldclose U+F054 chevron-right, diff U+F07D arrows-v.
 vim.opt.fillchars:append {
