@@ -232,6 +232,8 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 3.6 Word jumps
 
 - `]]` and `[[` jump to the next and previous occurrence of the word under the cursor — the article's keys, confirmed in that step.
+- Both match the word whole, so `foo` never reaches `foobar`, and both stop at the ends of the buffer instead of wrapping, as the built-in section motions they supersede do.
+- A count reaches that occurrence (`3]]` is the third); normal and visual mode are mapped, so a selection extends from one occurrence to the next, while operator-pending mode is not, so `d]]` / `y]]` keep the built-in section motion. No word under the cursor, or no other occurrence, moves nothing.
 
 ## 4. Syntax
 

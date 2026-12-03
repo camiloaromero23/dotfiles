@@ -90,6 +90,12 @@ vim.keymap.set('n', 'dl', function()
   end
 end, { desc = 'Diff mode: take the right version' })
 
+-- One whole-word pattern, shared by the replace pre-fill and the 3.6 word jumps: `\<` / `\>` keep `foo`
+-- from matching `foobar`, and every character the pattern syntax reads is escaped.
+local function whole_word_pattern(word)
+  return '\\<' .. vim.fn.escape(word, '\\/.*$^~[]') .. '\\>'
+end
+
 -- Whole-file replace pre-filled for the word under the cursor: the cursor lands at the end of the
 -- replacement text and nothing runs until Enter. No word under the cursor, no command line. The three
 -- <Left>s are the base config's, which put the cursor after the replacement. The `I` flag is the base
@@ -100,7 +106,7 @@ vim.keymap.set('n', '<leader>8', function()
     return
   end
   local replacement = vim.fn.escape(word, '\\/&~')
-  local cmd = string.format('%%s/\\<%s\\>/%s/gI', vim.fn.escape(word, '\\/.*$^~[]'), replacement)
+  local cmd = string.format('%%s/%s/%s/gI', whole_word_pattern(word), replacement)
   local lefts = string.rep(vim.keycode '<Left>', 3)
   vim.api.nvim_feedkeys(vim.keycode(':' .. cmd) .. lefts, 'n', false)
 end, { desc = 'Pre-fill a whole-file replace for the word under the cursor' })
@@ -181,3 +187,27 @@ vim.keymap.set('n', '<leader>-', function()
   local path = vim.api.nvim_buf_get_name(0)
   require('mini.files').open(path ~= '' and path or nil, false)
 end, { desc = 'Open the file explorer at the current file' })
+
+-- SPEC.md 3.6: ]] and [[ jump to the next and previous occurrence of the word under the cursor. Visual
+-- mode is mapped so a selection extends from one occurrence to the next. `W` keeps the search from
+-- wrapping past the buffer, the count reaches the nth occurrence, and no word under the cursor or no
+-- other occurrence leaves the cursor where it is. Normal and visual only: `d]]` and `y]]` keep the
+-- built-in section motions, which operator-pending mode still resolves.
+local function jump_to_word(direction)
+  local word = vim.fn.expand '<cword>'
+  if word == '' then
+    return
+  end
+  for _ = 1, vim.v.count1 do
+    if vim.fn.search(whole_word_pattern(word), direction == 'previous' and 'bW' or 'W') == 0 then
+      return
+    end
+  end
+end
+
+vim.keymap.set({ 'n', 'x' }, ']]', function()
+  jump_to_word 'next'
+end, { desc = 'Jump to the next occurrence of the word under the cursor' })
+vim.keymap.set({ 'n', 'x' }, '[[', function()
+  jump_to_word 'previous'
+end, { desc = 'Jump to the previous occurrence of the word under the cursor' })
