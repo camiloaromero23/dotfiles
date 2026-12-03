@@ -57,7 +57,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - `init.lua` is the entry point: it loads the option, keymap, autocmd and plugin modules and nothing else.
 - `vim.pack` manages plugins: no manager to clone, no bootstrap step from a fresh machine to a working config (`Verify:` `:help vim.pack`).
 - One file per concern — options, keymaps, autocmds, LSP helpers, user icons — and plugins grouped by topic under `lua/plugins/`.
-- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `web_utils`, `diagnostics`, `dap`, `bufferline`, `fff`, `harpoon`, `which-key`, `icons`, `todos`, `test`, `silicon`, `outline`, `rainbow`, `treesitter`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `supermaven`, `grug`, `bullets`, `ghostty`, `undotree`. The outline plugin stays configured with keymaps disabled.
+- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `web_utils`, `diagnostics`, `dap`, `bufferline`, `fff`, `harpoon`, `which-key`, `icons`, `todos`, `test`, `silicon`, `outline`, `rainbow`, `treesitter`, `treesj`, `template-string`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `supermaven`, `grug`, `bullets`, `ghostty`, `undotree`. The outline plugin stays configured with keymaps disabled.
 - stylua owns Lua formatting: 2 spaces, 120 columns, no call parentheses. Every plugin resolves to one revision recorded beside this spec, so a rebuild elsewhere reproduces the set; file name and format are the implementation's choice (`Verify:` `:help vim.pack`).
 - `Why:` one file per concern keeps a step's diff small and reviewable.
 - Do not restructure this layout unless a step says so.
@@ -78,6 +78,9 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `undofile` | on |
 | `hlsearch` | off |
 | `whichwrap` | extended to `<,>,[,],h,l` |
+| `list` / `listchars` | on, with the default `tab:> `, `trail:-`, `nbsp:+` — a tab shows `> `, each trailing space `-` |
+| `cursorline` | on — the current line is painted |
+| `virtualedit` | `block` — a blockwise selection keeps its rectangle past the end of a short line |
 | `fillchars` | custom fold and diff glyphs |
 | `.env.*` filetype | `dotenv` |
 | spell | `en` and `es` |
@@ -94,6 +97,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `<leader>q` / `<leader>Q` | quit the window, asking `You have unsaved changes. Quit anyway? (y/n) ` and quitting only on `y` / quit every window, discarding changes |
 | `<leader>-` | open the file explorer (3.4) at the current file, in that file's own directory |
 | Alt+arrows | resize windows, 2 cells per press |
+| `<M-j>` / `<M-k>` | move the line, or the visual selection, down / up, a count moving that many lines and the buffer edge stopping it — normal, insert and visual mode |
 | `<C-q>` | toggle the quickfix list, normal mode only |
 | `<C-d>`, `<C-u>`, `n`, `N` | scroll or jump keeping the cursor centered, `n` and `N` opening the folds at the match |
 | `J` | join lines without moving the cursor |
@@ -267,6 +271,8 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 - `mini.surround` with `sa` / `sd` / `sr` / `sf` / `sF` / `sh`; `mini.pairs` and `mini.ai` with their defaults.
 - `treesj` splits and joins nodes with `<space>j`; `template-string` converts between quotes and template strings in TS/JS files.
+- Those six surround keys are `mini.surround`'s own defaults, so its `setup` overrides no `mappings`; the same defaults also bring the `sfl` / `sFn` search variants and `cover` search, which finds only a surrounding the cursor already sits inside. `mini.pairs` and `mini.ai` take their defaults as well, no option overridden for a key name; `mini.ai`'s mapping set is what replaces Neovim's own `an` / `in` incremental selection.
+- The splitter is `Wansmer/treesj` on its `toggle` — split when joined, join when split — with the plugin's own default keys off so `<space>j` (literally `<Space>j`, the leader being a space, 1.2) is the only one. The converter is `axelvc/template-string.nvim` in `typescript`, `javascript`, `typescriptreact` and `javascriptreact`; it maps no key and needs none, converting while typing, and `remove_template_string` is on so backticks with no interpolation left turn back into quotes — the plugin's default single ones.
 - `Why:` these are the edits an agent's diff most often needs fixed by hand: a wrapped argument, a stray pair, a joined object literal.
 
 ## 5. Code smarts

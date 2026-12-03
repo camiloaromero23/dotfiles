@@ -51,3 +51,18 @@ require("mini.files").setup {
     reset = "=",
   },
 }
+
+-- SPEC.md 4.5: mini.surround's own default mappings are exactly the six keys this step names —
+-- sa add, sd delete, sr replace, sf find right, sF find left, sh highlight — so `setup` passes no
+-- `mappings` at all: an override here would be a second copy of what the module already does. The
+-- defaults also carry the `sfl` / `sFn` search variants and the `cover` search method (4.5).
+require("mini.surround").setup {}
+
+-- SPEC.md 4.5: mini.pairs with its defaults, which are the whole configuration: typing an opener in
+-- insert mode inserts its pair, and no key is spent on an action with no mapping.
+require("mini.pairs").setup {}
+
+-- SPEC.md 4.5: mini.ai with its defaults: `a` / `i` textobjects, `an` / `in` / `al` / `il` reaching the
+-- next and last one, and `g[` / `g]` for its edge. Calling `setup` is what installs those mappings,
+-- and they replace Neovim's own `an` / `in` incremental selection (see `:h MiniAi-default-an-in`).
+require("mini.ai").setup {}
