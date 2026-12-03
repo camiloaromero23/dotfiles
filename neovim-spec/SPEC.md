@@ -315,6 +315,8 @@ A value below is decided today or marked as chosen in the step that introduces i
 - Underline plus virtual text, severity sorted, `update_in_insert` **on** (live feedback while typing), focusable rounded float, message code appended.
 - Gutter signs plus `numhl`, so the line number is colored by the worst diagnostic on it.
 - `<leader>lj` / `<leader>lk` jump with a float; `<leader>lq` sends buffer diagnostics to quickfix.
+- The configuration is one `vim.diagnostic.config` call in `lua/plugins/diagnostics.lua`: `underline`, `virtual_text`, `severity_sort` and `update_in_insert` `true`, `signs.numhl` mapping every severity to its `DiagnosticSignError`/`Warn`/`Info`/`Hint` group, and `float.focusable` `true`; the sign letters stay the default `E`/`W`/`I`/`H`. `border` is left unset because `'winborder'` `rounded` is the single rounding every float inherits (2.5), and the message code is the float's own `suffix` default, printing `error message [E1]` — a `format` appending the code too would print it twice.
+- `numhl` is a field of the same `signs` table that draws the sign, not an alternative to it: one sign extmark per diagnostic carries both `sign_text` and `number_hl_group`, so a diagnostic gets its gutter sign and its coloured line number together, and `severity_sort` raises the worse severity's sign priority, so a shared line takes the worst one's letter and colour.
 - `Why:` `numhl` keeps the diagnostic gutter readable without widening the sign column.
 
 ### 5.3 Per-server settings
