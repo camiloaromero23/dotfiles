@@ -253,6 +253,8 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 - `nvim-highlight-colors` paints hex, short hex, rgb, hsl, CSS variables, named colors and Tailwind classes as background.
 - TODO/FIXME highlighting exists with its keymaps disabled.
+- The colour plugin's `render` is `background`, and each form is switched on by its own option — `enable_hex`, `enable_short_hex`, `enable_rgb`, `enable_hsl`, `enable_var_usage`, `enable_named_colors`, `enable_tailwind`; Tailwind is the one the plugin leaves off by default.
+- The todo highlighter is `folke/todo-comments.nvim`, the base config's plugin. At the recorded revision it maps no key itself: the `]t` / `[t` jumps in its README are `vim.keymap.set` examples and the base config's `<leader>xt`, `<leader>xT`, `<leader>st`, `<leader>sT` come from its plugin manager's key list, so its `setup` is called with no such list and the keymaps stay disabled. There is no `keys` setup option to set.
 
 ### 4.4 Markdown authoring
 
