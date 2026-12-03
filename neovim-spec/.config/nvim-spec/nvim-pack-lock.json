@@ -1,5 +1,15 @@
 {
   "plugins": {
+    "blink.cmp": {
+      "rev": "01616693cc874c7a1e3fd5c79c06a62a174bfcf0",
+      "src": "https://github.com/Saghen/blink.cmp",
+      "version": "'main'"
+    },
+    "blink.lib": {
+      "rev": "e53ebc7dbb1794c97788c85c7c6100c0403ff586",
+      "src": "https://github.com/Saghen/blink.lib",
+      "version": "'main'"
+    },
     "bufferline.nvim": {
       "rev": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3",
       "src": "https://github.com/akinsho/bufferline.nvim"
