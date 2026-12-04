@@ -230,7 +230,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - `<leader>-` anchors the explorer on the current file rather than on the cwd: it opens in that file's directory with the file revealed, and falls back to the cwd only for an unnamed buffer.
 - Renames are handled by mini.files' own LSP hooks — `will{Rename,Create,Delete}Files` before the file system action, `did*` after it — which is what updates imports and rewrites the files that point at the old name. There is no snacks rename hook: a second notifier would apply the same workspace edit twice.
 - `Why:` the LSP rename path is the whole value of an in-editor explorer for a TypeScript codebase.
-- Known exception, recorded not silenced: mini.files clears Neovim's default-explorer autocommand groups (`FileExplorer`, `nvim.dir`) and they do not exist yet when this config runs, so `silent!` hides the message but `v:errmsg` keeps `E216: No such group or event: nvim.dir *`. It changes no behaviour; 9.1 is where it is verified and, if needed, silenced.
+- Known exception, recorded not silenced: mini.files clears Neovim's default-explorer autocommand groups (`FileExplorer`, `nvim.dir`) and they do not exist yet when this config runs, so `silent!` hides the message while `v:errmsg` keeps `E216: No such group or event: nvim.dir *`. It changes no behaviour; 9.1 creates those two groups empty before `setup`, which is what removes the message.
 
 ### 3.5 Marks and history
 
@@ -573,6 +573,8 @@ local c = 3
 
 - A fresh `NVIM_APPNAME=nvim-spec nvim` starts with `:messages` empty and `v:errmsg` `""`. (`Verify:` `:lua =vim.v.errmsg` and `:messages`.)
 - The one known deviation today is the silent `E216` from mini.files' setup (3.4): this step either clears it or, if it is still harmless, records it here as accepted.
+- Checked on the whole config, not just on that deviation: the only `v:errmsg` a start sets is that `E216`, and `:messages` stays empty, so no other plugin's `setup` or command contributes one. Both of mini.files' clears fail at setup time — `silent! autocmd! FileExplorer *` and `silent! autocmd! nvim.dir *` — because netrw's `netrwPlugin.vim` and Neovim 0.13's `plugin/dir.lua` create those groups after `init.lua` has run, and `v:errmsg` keeps the second, as 3.4 records.
+- It is cleared rather than accepted: `lua/plugins/mini.lua` creates `FileExplorer` and `nvim.dir` empty just before `mini.files`' `setup`, which is what the two clears look for. The groups are Neovim's own, not this config's: each owner creates its own again with `clear = true` and then fills it, so the empty pre-creation stands in for nothing — every autocommand on a fresh start is the same set as before the change, and `mini.files` still opens, navigates and applies a rename. `:lua =vim.v.errmsg` prints `""` and `:messages` is empty.
 - `Why:` errors that only reach `v:errmsg` are invisible in normal use and survive every later step, so the whole config is checked once, at the end, instead of each step silencing its own.
 
 ### 9.2 Alt move action

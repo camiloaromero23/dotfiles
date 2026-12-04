@@ -32,8 +32,15 @@ MiniIcons.mock_nvim_web_devicons()
 -- go_out_plus also drops the windows to the right of it; synchronize applies the edits (a rename is
 -- typed into the entry line) and takes the place of the module's own `=`, so one key does one action.
 -- `<leader>w` is buffer-local here, which keeps the global force-write of 1.3 untouched everywhere else.
--- Its `setup` also clears Neovim's default-explorer groups (`FileExplorer`, `nvim.dir`), which do not
--- exist yet at this point, so `v:errmsg` keeps an E216 on every start; 9.1 is where that is checked.
+-- Its `setup` also clears Neovim's default-explorer groups (`FileExplorer`, `nvim.dir`).
+
+-- SPEC.md 9.1: those two clears run before the owners of the groups do — netrw's `netrwPlugin.vim` and
+-- Neovim 0.13's `plugin/dir.lua` load after this file — so `silent! autocmd!` left an E216 in
+-- `v:errmsg` on every start. The groups are Neovim's own, not this config's: creating them empty here
+-- lets the clear find them, each owner creates its own again with `clear = true`, and mini.files clears
+-- them a second time on `VimEnter` as it already intends to. Nothing else about the start changes.
+vim.api.nvim_create_augroup("FileExplorer", { clear = true })
+vim.api.nvim_create_augroup("nvim.dir", { clear = true })
 
 require("mini.files").setup {
   -- SPEC.md 3.4: a preview pane beside the focused window, at the same widths the base config uses.
