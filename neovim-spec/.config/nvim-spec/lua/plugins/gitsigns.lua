@@ -83,3 +83,16 @@ end, { desc = "Undo the staged hunk" })
 vim.keymap.set("n", "<leader>gl", function()
   require("gitsigns").blame_line()
 end, { desc = "Blame the line" })
+
+-- SPEC.md 6.4: the hunk jumps, kept beside 6.2's keys because they are the same navigation over the same
+-- hunks; `nav_hunk` is also the name 6.2 settled on. The two keys were unmapped until now, and the built-in
+-- ones they shadow are `:help ]c`, which only fires inside a 'diff' buffer -- where these still run, because
+-- a Lua mapping is a mapping and the built-in is a command. They wrap like `<leader>gj` / `<leader>gk`:
+-- `nav_hunk`'s `wrap` follows `'wrapscan'`, which is on.
+vim.keymap.set("n", "]c", function()
+  require("gitsigns").nav_hunk "next"
+end, { desc = "Jump to the next hunk" })
+
+vim.keymap.set("n", "[c", function()
+  require("gitsigns").nav_hunk "prev"
+end, { desc = "Jump to the previous hunk" })
