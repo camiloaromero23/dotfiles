@@ -41,6 +41,12 @@ require("catppuccin").setup {
       -- The border diagnostic and other custom floats are drawn with (2.5).
       FloatBorder = { fg = colors.blue, bg = colors.mantle },
 
+      -- The cursor line's own number reads blue, not the palette default the rest of the column uses.
+      CursorLineNr = { fg = colors.blue },
+
+      -- A file git has never seen is marked grey, beside the line glyph (6.1).
+      GitSignsUntracked = { fg = "gray" },
+
       -- Picker chrome.
       SnacksPickerInput = { bg = colors.surface0, fg = colors.text },
       SnacksPickerInputBorder = { bg = colors.surface0 },
@@ -49,7 +55,29 @@ require("catppuccin").setup {
       SnacksPickerPreviewTitle = { bg = colors.green, fg = colors.surface0 },
       SnacksPickerTitle = { bg = colors.lavender, fg = colors.surface0 },
 
+      -- Snacks surfaces: the dashboard's text, key and terminal, the indent guide and the normal
+      -- background (2.6). `SnacksIndent` is a hex literal in the base configuration and stays one.
+      SnacksDashboardDesc = { fg = colors.text },
+      SnacksDashboardIcon = { fg = colors.text },
+      SnacksDashboardKey = { link = "Keyword" },
+      SnacksDashboardTerminal = { link = "Number" },
+      SnacksIndent = { fg = "#313244" },
+      SnacksNormal = { bg = colors.base },
+
       SupermavenSuggestion = { link = "Comment" },
+
+      -- Groups the base configuration overrides for plugins this config does not carry: navic's text,
+      -- package-info's two versions, showkeys' three highlights, and one plugin-local transparent
+      -- colour. Nothing draws them today; they are set so a rebuild that adds one of those plugins, or
+      -- a plugin that reads one of the names, gets the base configuration's colour instead of the
+      -- palette default. `ColorTransparent` is a hex literal there and stays one.
+      ColorTransparent = { fg = "#404040" },
+      NavicText = { fg = colors.text },
+      PackageInfoOutdatedVersion = { fg = colors.peach, italic = true },
+      PackageInfoUpToDateVersion = { fg = colors.green, italic = true },
+      SkActive = { bg = colors.mauve, fg = colors.surface0, italic = false },
+      SkBg = { bg = colors.mantle },
+      SkInactive = { bg = colors.surface0, fg = colors.mauve, italic = false },
     }
   end,
 }

@@ -87,7 +87,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | spell | `en` and `es` |
 | snacks animations | off |
 
-- `Why:` `updatetime` 50 makes hover and blame react immediately; `timeoutlen` 250 keeps sequenced mappings from feeling sticky.
+- `Why:` `updatetime` 50 makes hover react immediately, while blame renders on its own `delay` (6.1) and never reads it; `timeoutlen` 250 keeps sequenced mappings from feeling sticky.
 
 ### 1.3 Core keymaps
 
@@ -137,6 +137,12 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 2.1 Colorscheme
 
 - Catppuccin `mocha`, with auto-integrations so plugins pick up its highlights. Custom highlight overrides cover blink, diagnostic virtual text, diagnostic hint text with its float border and sign, other diagnostic floats, picker chrome, and Supermaven suggestions; the diagnostic ones make the annotated text italic and borderless, reading as annotation, not a box.
+- The flavour is named `mocha` rather than left to `auto` with the dark background resolving to `mocha`: the same colours, and a name that does not depend on `'background'`.
+- Integrations are the detected set and nothing else: no plugin is named in an `integrations` list, so a plugin's highlights arrive exactly when the plugin is installed. The base configuration works the same way, and its longer list is its larger plugin set — `dap`, `noice`, `telescope`, `which-key`, `cmp`, `treesitter_context`, `flash` and the rest have no counterpart here. Where a plugin is missing nothing is switched on by hand, because an integration for a plugin that is not installed writes groups no window draws.
+- The override groups are the base configuration's full set. Beyond the ones above: the cursor-line number in `blue` where the palette has its own colour, the untracked-file sign in `gray`, and the snacks dashboard text, key and terminal, the indent guide and the normal background.
+- Three of those overrides name plugins this config does not carry — `NavicText` (nvim-navic), `PackageInfoOutdatedVersion` / `PackageInfoUpToDateVersion` (package-info), the three `Sk*` (showkeys) — and one, `ColorTransparent`, is a plugin-local name. They are set although nothing draws them today, so the palette is the base configuration's the day one of those plugins arrives. `NavicText` carries the foreground only: the background its config renders comes from that integration's `custom_bg` option, not from the override, and there is no navic here to integrate.
+- `ColorTransparent` (`#404040`) and `SnacksIndent` (`#313244`) are hex literals in the base configuration and stay literals here, not palette names.
+- The compiled palette is keyed on the options table, so a change to these overrides rebuilds the cache for all four flavours once, at the next start. The staleness guard in the plugin file is separate and unchanged: it recompiles when a plugin directory is newer than the cache.
 
 ### 2.2 Icons
 
@@ -406,12 +412,13 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 6.1 Signs and blame
 
-- Gitsigns signs reuse the shared icon vocabulary; word diff is off, untracked files are attached, previews are rounded. Inline blame is **always on**, with author, relative time and summary, and "Not Commited Yet" for uncommitted lines.
-- The glyphs come from the vocabulary's `git` table, one `text` per sign type: `add` → `LineAdded`, `change` → `LineModified`, `delete` → `LineRemoved`, `untracked` → `FileUntracked`. `topdelete` (a deletion at the top of the file) reuses `LineRemoved` and `changedelete` (a change that also drops lines) reuses `LineModified`, because the vocabulary holds no glyph of its own for either and none is written in the plugin file.
-- Gitsigns draws unstaged hunks from one `signs` table and staged ones from a second, `signs_staged`, which defaults to its own `┃ ▁ ▔ ~`; both are given the same table, so no sign comes from outside the vocabulary.
+- Gitsigns' unstaged signs reuse the shared icon vocabulary; word diff is off, untracked files are attached, previews are rounded. Inline blame is **always on**, with author, relative time and summary, and "Not Commited Yet" for uncommitted lines.
+- The glyphs come from the vocabulary's `ui` table, one `text` per sign type: `add`, `change`, `changedelete` and `untracked` → `ui.BoldLineLeft` (`▎`), `delete` and `topdelete` → `ui.TriangleShortArrowRight` (``). That is the base configuration's sign table, glyph for glyph: one marker for a line that changed, arrived or is untracked, one arrow for a line that went away, at the top of the file or not. The `git` table's file-state glyphs — `LineAdded`, `LineModified`, `LineRemoved`, `FileUntracked` — are no longer what the sign column draws.
+- Gitsigns draws unstaged hunks from one `signs` table and staged ones from a second, `signs_staged`, which stays at the plugin's own default — `┃` for a change and for an addition, `▁` for a deletion, `▔` for a deletion at the top of the file, `~` for a change that also drops lines. The vocabulary governs unstaged signs only, so a staged hunk draws the plugin's glyph: a staged top-of-file deletion is `▔` under `GitSignsStagedTopdelete`, where its unstaged form is the vocabulary's arrow under `GitSignsTopdelete`. That is what the base configuration does too: it sets no `signs_staged` either, so its staged hunks keep the plugin's glyphs, and only its unstaged table is its own.
 - Word diff is written `false` rather than left to the default: this Neovim's `'diffopt'` contains `internal`, which is all word diff would need to switch on.
 - The preview needs no `border` of its own. `preview_config` reaches `nvim_open_win` without one, so the float inherits `'winborder'` rounded (2.5) like every other float.
-- The blame annotation is one format string, ` <author>, <author_time:%R> • <summary>`, and uncommitted lines are the literal ` Not Commited Yet` in `current_line_blame_formatter_nc`. Gitsigns' own marker for those lines is spelled "Not Committed Yet"; the config's spelling is display text only and is kept verbatim.
+- The blame annotation is one format string, `    <author>, <author_time:%R> • <summary>` — four leading spaces, as in the base configuration, which keep the annotation clear of the first column of text — and uncommitted lines are the literal `    Not Commited Yet` in `current_line_blame_formatter_nc`, indented the same four spaces. Gitsigns' own marker for those lines is spelled "Not Committed Yet"; the config's spelling is display text only and is kept verbatim. Measured on a committed line the plugin expands the string to four spaces, the author, the relative time and the summary; on an uncommitted line it expands to four spaces and those three words.
+- The annotation does not wait. `current_line_blame_opts.delay` is `0`, where the plugin's default is 1000 ms, and `virt_text_priority` is `10000`, where the plugin's default is 100. Both are the base configuration's values, taken from its `gitsigns` plugin file and kept as they stand.
 - This step maps no key — 6.2 owns the hunk keymaps. The plugin installs none either: at this revision it takes mappings from `on_attach`, which stays unset, apart from a buffer-local `q` that closes its own float (1.5).
 
 ### 6.2 Hunk keymaps
@@ -423,6 +430,12 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `<leader>gr` / `<leader>gR` | reset the hunk / reset the buffer |
 | `<leader>gs` / `<leader>gu` | stage the hunk / undo the stage |
 | `<leader>gl` | blame the line |
+
+- Each key calls the plugin's own action, normal mode only: `<leader>gj` / `<leader>gk` → `nav_hunk("next")` / `nav_hunk("prev")`, `<leader>gp` → `preview_hunk()`, `<leader>gr` / `<leader>gR` → `reset_hunk()` / `reset_buffer()`, `<leader>gs` / `<leader>gu` → `stage_hunk()` / `undo_stage_hunk()`, `<leader>gl` → `blame_line()`.
+- Two of the table's words land on functions with other names. "next / previous hunk" is `gitsigns.nav_hunk()`, the current name; `next_hunk()` and `prev_hunk()` are still exported, but only as wrappers the help marks `DEPRECATED: use |gitsigns.nav_hunk()|`. "undo the stage" is `gitsigns.undo_stage_hunk()`, which the help marks `DEPRECATED: use |gitsigns.stage_hunk()| on staged signs` and which undoes only the `stage_hunk()` calls made in the current session — `stage_hunk()` on a staged sign is the newer, index-based equivalent. Both deprecated names are what the step's wording asks for, which is why they are the ones called.
+- The resets carry no prompt at this revision. `gitsigns.reset_hunk()` and `gitsigns.reset_buffer()` (help lines 618–640) document no confirmation, and the code has none: `reset_hunk` reaches `nvim_buf_set_lines` through a file-local helper, `reset_buffer` loops the buffer's hunks through that same helper, and the plugin's Lua holds no `vim.fn.confirm` call at all. Its only `vim.ui.input` is the diff base-revision prompt, which is 6.4's surface. So `<leader>gr` and `<leader>gR` write the buffer back immediately; a rebuild that wants a confirmation must add one, because the API offers none to leave in place.
+- No range is passed to any key. `stage_hunk()` and `reset_hunk()` both accept a range and are visual-aware, but the step names normal mode, so each acts on the hunk under the cursor.
+- Measured in a scratch repo of four hunks — lines 3, 12 and 22 modified and a line inserted at 28 — with `'winborder'` rounded. `<leader>gj` from line 1 walked 1 → 3 → 12 → 22 → 28 and `<leader>gk` walked back 28 → 22 → 12 → 3, then wrapped to 28; each press echoes `Hunk <n> of 4`. `<leader>gp` on line 3 opened one float, `relative=win`, border `╭ ─ ╮ │ ╯ ─ ╰ │` (the inherited rounded border, not a `preview_config` entry), 17 columns by 3 rows holding `Hunk 1 of 4`, `-line 03`, `+line 03 CHANGED`. `<leader>gl` on a committed line opened one minimal-style float, 35 by 2, holding `16acbccc Probe (2026-12-04 11:01):` and the commit summary. `<leader>gs` on line 3 filled `git diff --cached` with that hunk and `<leader>gu` emptied it again; `<leader>gr` on line 3 restored the line in the buffer, and `<leader>gR` restored the other three hunks, after which `git diff` and `git diff --cached` were both empty. No key produced a prompt or a message.
 
 ### 6.3 Changed files and lazygit
 
