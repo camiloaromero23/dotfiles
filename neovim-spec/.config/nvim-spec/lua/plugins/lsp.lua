@@ -43,6 +43,61 @@ vim.keymap.set("n", "<leader>th", function()
   vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
 end, { desc = "Toggle inlay hints" })
 
+-- SPEC.md 5.7: K is this config's own hover float (2.5), and the multi-source half of it is already
+-- Neovim's, so it is reused instead of re-implemented: `vim.lsp.buf.hover()` sends
+-- `textDocument/hover` to every attached client through `vim.lsp.buf_request_all`, drops the answers
+-- without contents, writes a `# <client name>` heading before each answer when more than one client
+-- replied, separates them with `---`, and opens the result through
+-- `vim.lsp.util.open_floating_preview` under the `textDocument/hover` focus id — which is what makes a
+-- second K focus the float already open rather than stack another. What it leaves to the caller is
+-- the size: with no `width`, `height`, `max_width` or `max_height` in its opts the float grows to the
+-- widest and tallest answered line, measured at 118 columns x 22 rows in a 120-column terminal. 2.5
+-- caps this float at 12 rows x 77 columns, so those two caps are handed to `open_floating_preview`
+-- here, in the window's own cells — the unit `nvim_win_get_config` reports — with `focusable = true`
+-- spelled out. `border` stays unset: `'winborder'` is `rounded` (1.2, 2.5), which is where this
+-- float's corners come from, like every other float in this config. The map is global because a
+-- buffer-local one has no attach hook this file may use (`'*'`'s `on_attach` is replaced, not merged,
+-- by a server's own — measured — so tsc would lose it), and the `'keywordprg'` lookup K is built in as
+-- is kept for every buffer no hover-capable client serves.
+vim.keymap.set("n", "K", function()
+  if #vim.lsp.get_clients { bufnr = 0, method = "textDocument/hover" } == 0 then
+    vim.cmd "normal! K"
+    return
+  end
+  vim.lsp.buf.hover { max_width = 77, max_height = 12, focusable = true }
+end, { desc = "Hover, every attached client, 12 rows x 77 columns" })
+
+-- SPEC.md 5.7: the three leader keys, global like the built-in `gra`, `grx` and `grn` they sit beside
+-- and like the `<leader>l` family this config already maps (5.2's <leader>lj/k/lq, 5.5's <leader>lf,
+-- 5.6's <leader>lt). A buffer-local pair would have to come from an attach hook this file may not
+-- open, and would only move the keys out of reach in buffers a client attaches to later.
+vim.keymap.set("n", "<leader>la", function()
+  vim.lsp.buf.code_action()
+end, { desc = "Code action" })
+vim.keymap.set("n", "<leader>ll", function()
+  vim.lsp.codelens.run()
+end, { desc = "Run the code lens on this line" })
+vim.keymap.set("n", "<leader>lr", function()
+  vim.lsp.buf.rename()
+end, { desc = "Rename the symbol under the cursor" })
+
+-- SPEC.md 5.7: `gd` is the one key of its family this Neovim does not supply. Measured on this build,
+-- the global LSP defaults are `gra`, `grn`, `grr`, `gri`, `grt`, `grx` and `gO`; `gd`, `gD` and `gr`
+-- are unmapped, so nothing above this step answers a definition jump. `gd` therefore goes to
+-- `vim.lsp.buf.definition` here, and a buffer without a definition-capable client keeps the pattern
+-- motion `gd` is built in as, which a global map would otherwise shadow. The rest of the family is
+-- left alone on purpose, not forgotten: `gD` is 5.3's source definition, mapped buffer-local in
+-- `after/lsp/tsc.lua`; `gr` is Vim's virtual-replace operator and its LSP meaning would also make the
+-- built-in `grn`/`gra`/`grr`/`gri`/`grt` prefix ambiguous; `gi` is insert-at-last-change; and `gy`
+-- would only repeat the type definition `grt` already answers.
+vim.keymap.set("n", "gd", function()
+  if #vim.lsp.get_clients { bufnr = 0, method = "textDocument/definition" } == 0 then
+    vim.cmd "normal! gd"
+    return
+  end
+  vim.lsp.buf.definition()
+end, { desc = "Go to definition" })
+
 -- SPEC.md 5.3: code lenses stay off globally, and 1.5's autocmd is the only path that turns them on,
 -- buffer by buffer, in markdown. Nothing is written here on purpose, and that absence is the
 -- mechanism: Neovim's per-buffer switch defaults to off, so `vim.lsp.codelens.is_enabled()` reads
