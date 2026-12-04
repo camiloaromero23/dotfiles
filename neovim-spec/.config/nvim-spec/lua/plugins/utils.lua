@@ -101,3 +101,34 @@ end, { desc = "Copy a GitHub URL for the line" })
 vim.keymap.set("x", "<leader>gy", function()
   copy_github_url(true)
 end, { desc = "Copy a GitHub URL for the selection" })
+
+-- SPEC.md 8.1: the path relative to cwd. The rule is plenary's `Path:make_relative`, reimplemented on
+-- built-ins because this config carries plenary only as a snacks dependency: a literal prefix strip,
+-- so an absolute path that starts with cwd plus a separator loses that prefix, a file in a
+-- subdirectory keeps its directory components, a file whose directory is cwd is its bare name, and a
+-- file outside cwd has no prefix to lose -- its absolute path is copied, because no relative spelling
+-- reaches it without walking upwards. Neovim stores the buffer name resolved the way the cwd is, so a
+-- file reached through a symlink still strips.
+local function relative_to_cwd(file)
+  local cwd = vim.fn.getcwd()
+  if file == cwd then
+    return "."
+  end
+  local prefix = cwd:sub(-1) == "/" and cwd or cwd .. "/"
+  if file:sub(1, #prefix) == prefix then
+    return file:sub(#prefix + 1)
+  end
+  return file
+end
+
+-- SPEC.md 8.1: the notification shape is 6.5's. An unnamed buffer has no path to shorten, so it
+-- notifies and copies nothing instead of wiping the clipboard with an empty string.
+vim.keymap.set("n", "<leader>yf", function()
+  local file = vim.api.nvim_buf_get_name(0)
+  if file == "" then
+    return vim.notify("Relative path: this buffer has no file", vim.log.levels.WARN)
+  end
+  local rel = relative_to_cwd(vim.fn.fnamemodify(file, ":p"))
+  vim.fn.setreg("+", rel)
+  vim.notify("Copied relative path to clipboard: " .. rel, vim.log.levels.INFO)
+end, { desc = "Copy relative file path to clipboard" })
