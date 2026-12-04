@@ -489,6 +489,12 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 7.1 Inline completion
 
 - Supermaven, accept with `kk` in insert mode, logging off. Its suggestion highlight is deliberately `Comment`, so ghost text stays quiet.
+- The plugin is `supermaven-inc/supermaven-nvim`, added with no version pin: the add resolves to the default branch tip, and 1.1's lockfile records the revision this tree was built at, `07d20fc`, which is what a rebuild reproduces.
+- Accept is the plugin's own `keymaps.accept_suggestion = "kk"`, a global insert-mode map it writes. `kk` is none of 1.3's escape keys, so those stay their own: measured, `kk` resolves to the plugin's accept callback and `jk`, `kj`, `jj` to `<Esc>`. `Why:` `kk` sits under the left hand and leaves the escape keys alone.
+- Logging off is `log_level = "off"`, so the plugin writes no log.
+- The quiet grey of the ghost text is not a colour of the plugin's, and no option of its decides it. At this revision the inlay draws with the highlight group `Comment` until its own `color.suggestion_color` and `color.cterm` are given, which would switch it to `SupermavenSuggestion` and write that group itself on `VimEnter` and on every `ColorScheme` — after the colorscheme, where it would beat 2.1. `color` is left unset, so 2.1's `SupermavenSuggestion = { link = "Comment" }` is the one definition of that name and no autocmd rewrites it; measured with the link resolved, it is `Comment`'s own `#9399b2` italic, the same group the ghost text is drawn in.
+- The base configuration sets the same two options and no `color` of its own, taking the same `Comment` link from its palette overrides; this step matches it option for option.
+- `Verify:` `:verbose map kk` in insert mode.
 
 ### 7.2 One ghost-text source
 
