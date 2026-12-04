@@ -121,14 +121,69 @@ local function relative_to_cwd(file)
   return file
 end
 
--- SPEC.md 8.1: the notification shape is 6.5's. An unnamed buffer has no path to shorten, so it
--- notifies and copies nothing instead of wiping the clipboard with an empty string.
-vim.keymap.set("n", "<leader>yf", function()
+-- SPEC.md 8.1 and 8.2: every key of the two steps copies the buffer's own file, so they share these
+-- two pieces. An unnamed buffer has no path to copy, so a key notifies and copies nothing instead of
+-- wiping the clipboard with an empty string; a key that does copy sets `+` and notifies what it
+-- copied, the shape 6.5 uses.
+local function buffer_path(label)
   local file = vim.api.nvim_buf_get_name(0)
   if file == "" then
-    return vim.notify("Relative path: this buffer has no file", vim.log.levels.WARN)
+    vim.notify(label .. ": this buffer has no file", vim.log.levels.WARN)
+    return nil
   end
-  local rel = relative_to_cwd(vim.fn.fnamemodify(file, ":p"))
-  vim.fn.setreg("+", rel)
-  vim.notify("Copied relative path to clipboard: " .. rel, vim.log.levels.INFO)
+  return vim.fn.fnamemodify(file, ":p")
+end
+
+local function copy_to_clipboard(message, value)
+  vim.fn.setreg("+", value)
+  vim.notify(message, vim.log.levels.INFO)
+end
+
+vim.keymap.set("n", "<leader>yf", function()
+  local path = buffer_path "Relative path"
+  if not path then
+    return
+  end
+  local rel = relative_to_cwd(path)
+  copy_to_clipboard("Copied relative path to clipboard: " .. rel, rel)
 end, { desc = "Copy relative file path to clipboard" })
+
+-- SPEC.md 8.2: <leader>yl and <leader>yL are 8.1's path with the `#L<line>` suffix 6.5's links use --
+-- the relative spelling and the absolute one, each pointing at the cursor's line, so the prompt names
+-- one line of the file instead of the whole file. `y` is 8.1's copy key, `l` is the line, and the case
+-- of that `l` is which of the two spellings it carries: lowercase relative, uppercase absolute.
+vim.keymap.set("n", "<leader>yl", function()
+  local path = buffer_path "Relative path with line"
+  if not path then
+    return
+  end
+  local value = relative_to_cwd(path) .. "#L" .. vim.fn.line "."
+  copy_to_clipboard("Copied relative path with line to clipboard: " .. value, value)
+end, { desc = "Copy relative file path with line to clipboard" })
+
+vim.keymap.set("n", "<leader>yL", function()
+  local path = buffer_path "Absolute path with line"
+  if not path then
+    return
+  end
+  local value = path .. "#L" .. vim.fn.line "."
+  copy_to_clipboard("Copied absolute path with line to clipboard: " .. value, value)
+end, { desc = "Copy absolute file path with line to clipboard" })
+
+-- SPEC.md 8.2: the visual key copies the selection as one Markdown block an agent reads as a file
+-- excerpt -- a `path:line` header, then a fence opened with the buffer's own filetype and the selected
+-- lines verbatim. The header is 6.5's rule for a range: one line is `<line>`, more is `<first>-<last>`.
+-- The body is whole lines, so a blockwise selection copies the lines it touches, not the rectangle.
+vim.keymap.set("x", "<leader>yv", function()
+  local path = buffer_path "Markdown block"
+  if not path then
+    return
+  end
+  local first, last = line_range(true)
+  local header = relative_to_cwd(path) .. ":" .. first .. (last and ("-" .. last) or "")
+  local block = { header, "```" .. vim.bo.filetype }
+  vim.list_extend(block, vim.api.nvim_buf_get_lines(0, first - 1, last or first, false))
+  block[#block + 1] = "```"
+  local value = table.concat(block, "\n")
+  copy_to_clipboard("Copied Markdown code block to clipboard: " .. header, value)
+end, { desc = "Copy the selection as a Markdown code block" })
