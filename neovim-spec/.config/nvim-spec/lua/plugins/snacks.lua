@@ -1,6 +1,7 @@
 -- SPEC.md 2.6: indent guides come from snacks with a thin guide glyph, animation and scope highlight
--- off; SPEC.md 3.3 adds the picker surface here. The terminal, lazygit, explorer chrome, dashboard and
--- animate modules belong to later steps. vim.pack records the revision (1.1).
+-- off; SPEC.md 3.3 adds the picker surface here and 6.3 adds the two git pickers and lazygit. The
+-- explorer chrome, dashboard and animate modules belong to later steps. vim.pack records the revision
+-- (1.1).
 vim.pack.add { { src = "https://github.com/folke/snacks.nvim" } }
 
 -- The guide glyph is the app-wide LineLeft (2.2), the same one the reference config renders: ▏.
@@ -41,6 +42,23 @@ require("snacks").setup {
     },
     scope = {
       enabled = false,
+    },
+  },
+  -- SPEC.md 6.3: lazygit is configured here, in snacks' own setup, not at the call site. `configure =
+  -- false` turns off the module's own configuration pass: it writes no theme file and sets no
+  -- LG_CONFIG_FILE, so lazygit reads the config it finds outside Neovim, as the step asks.
+  lazygit = {
+    enabled = true,
+    configure = false,
+  },
+  -- The lazygit window's geometry lives in the module's style, `styles.lazygit` (6.3): width and
+  -- height 0 are snacks' "full size", so the terminal fills the editor. The style states no border,
+  -- and snacks takes 'winborder' only when a window asks for `border = true`, so the float is
+  -- borderless rather than inheriting the rounded 'winborder' of 2.5.
+  styles = {
+    lazygit = {
+      width = 0,
+      height = 0,
     },
   },
   picker = {
@@ -159,7 +177,7 @@ picker_sources.obsidian_notes = {
     if not vault or vault == "" or not vim.uv.fs_stat(vault) then
       return {}
     end
-    local files = require("snacks.picker.source.files")
+    local files = require "snacks.picker.source.files"
     return files.files(ctx:opts { cmd = "rg", ft = "md", dirs = { vault }, live = true }, ctx)
   end,
   format = "file",
@@ -197,3 +215,40 @@ for _, picker in ipairs(inventory) do
     require("snacks").picker[picker.source]()
   end, { desc = picker.desc })
 end
+
+-- SPEC.md 6.3: the branch picker, defined here and nowhere else -- this is the only key in the config
+-- that reaches a branch list, and git.lua maps no key of its own (6.1, 6.2). `git_branches` is snacks'
+-- branch source: it lists the local branches and carries `git_checkout` as its confirm action, so the
+-- chosen row becomes the current branch. It is not one of 3.3's inventory rows, so it keeps its own
+-- mapping instead of a line in the table above.
+vim.keymap.set("n", "<leader>gb", function()
+  require("snacks").picker.git_branches()
+end, { desc = "Checkout branch" })
+
+-- SPEC.md 6.3: changed files -- tracked modifications, staged changes and untracked files in one list --
+-- with Tab staging the selected entry without leaving the picker. The call passes the base config's
+-- key table as it stands: `<Tab>` and `S<Tab>`, both `git_stage` in normal and insert mode. snacks
+-- reads a picker's window keys from `win.input.keys` only, so a top-level `keys` table lands in
+-- `picker.opts.keys` and rebinds nothing: `<Tab>` resolves to the `git_status` source's own
+-- `git_stage`, merged after this file's global `<Tab>` -> `select_and_prev` (3.3), and `<S-Tab>` stays
+-- `select_and_next`. `git_stage` stages the entry under the cursor -- `git add` for an unstaged change,
+-- `git restore --staged` for a staged one -- and the picker stays open.
+vim.keymap.set("n", "<leader>go", function()
+  require("snacks").picker.git_status {
+    keys = {
+      ["<Tab>"] = { "git_stage", mode = { "n", "i" } },
+      ["S<Tab>"] = { "git_stage", mode = { "n", "i" } },
+    },
+  }
+end, { desc = "Open Changed File" })
+
+-- SPEC.md 6.3: lazygit in a float, through snacks' lazygit module, which is a terminal window
+-- running the external `lazygit` binary (0.2) -- no plugin wraps it and none is added. The module is
+-- configured in the setup call above, not here: `lazygit.configure = false` keeps lazygit on the
+-- config it finds outside Neovim, and `styles.lazygit` holds the window's size, so the call itself
+-- takes no options and `open()` reads the resolved setup config. This is the only key that opens
+-- lazygit: no `<leader>gg`, `<leader>gl` or `<leader>tg` exists, and 6.2's `<leader>gl` is blame, not
+-- lazygit.
+vim.keymap.set("n", "<leader>lg", function()
+  require("snacks").lazygit.open()
+end, { desc = "Lazygit" })

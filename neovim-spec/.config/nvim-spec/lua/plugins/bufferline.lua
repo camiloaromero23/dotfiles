@@ -46,12 +46,16 @@ require("bufferline").setup {
     right_trunc_marker = icons.ui.ArrowCircleRight,
     diagnostics = "nvim_lsp", -- off by default in bufferline, so the per-tab indicator is requested
     diagnostics_indicator = diagnostics_indicator,
-    -- SPEC.md 2.4: filetypes only, so each offset stays inert until its panel plugin lands (3.4, 3.5, 6.3, 6.4).
+    -- SPEC.md 2.4: filetypes only, so each offset stays inert until its panel plugin lands (3.4, 3.5, 6.4).
+    -- An offset is read off `winlayout()`, which holds no floating window, so it can only ever fire for a
+    -- buffer sitting in a tabline split. LazyGit is a float (6.3): its buffer is filetype
+    -- `snacks_terminal` (the terminal style snacks' lazygit window inherits), and no offset of that
+    -- filetype could reach it -- nor could it separate one snacks terminal from another. There is
+    -- therefore no lazygit offset here.
     offsets = {
       { filetype = "minifiles", text = "Explorer", highlight = "PanelHeading", padding = 1 },
       { filetype = "undotree", text = "Undotree", highlight = "PanelHeading", padding = 1 },
       { filetype = "DiffviewFiles", text = "Diff View", highlight = "PanelHeading", padding = 1 },
-      { filetype = "snacks_terminal", text = "Lazygit", highlight = "PanelHeading", padding = 1 },
     },
   },
 }
