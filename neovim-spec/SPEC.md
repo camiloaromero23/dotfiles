@@ -407,6 +407,12 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 6.1 Signs and blame
 
 - Gitsigns signs reuse the shared icon vocabulary; word diff is off, untracked files are attached, previews are rounded. Inline blame is **always on**, with author, relative time and summary, and "Not Commited Yet" for uncommitted lines.
+- The glyphs come from the vocabulary's `git` table, one `text` per sign type: `add` → `LineAdded`, `change` → `LineModified`, `delete` → `LineRemoved`, `untracked` → `FileUntracked`. `topdelete` (a deletion at the top of the file) reuses `LineRemoved` and `changedelete` (a change that also drops lines) reuses `LineModified`, because the vocabulary holds no glyph of its own for either and none is written in the plugin file.
+- Gitsigns draws unstaged hunks from one `signs` table and staged ones from a second, `signs_staged`, which defaults to its own `┃ ▁ ▔ ~`; both are given the same table, so no sign comes from outside the vocabulary.
+- Word diff is written `false` rather than left to the default: this Neovim's `'diffopt'` contains `internal`, which is all word diff would need to switch on.
+- The preview needs no `border` of its own. `preview_config` reaches `nvim_open_win` without one, so the float inherits `'winborder'` rounded (2.5) like every other float.
+- The blame annotation is one format string, ` <author>, <author_time:%R> • <summary>`, and uncommitted lines are the literal ` Not Commited Yet` in `current_line_blame_formatter_nc`. Gitsigns' own marker for those lines is spelled "Not Committed Yet"; the config's spelling is display text only and is kept verbatim.
+- This step maps no key — 6.2 owns the hunk keymaps. The plugin installs none either: at this revision it takes mappings from `on_attach`, which stays unset, apart from a buffer-local `q` that closes its own float (1.5).
 
 ### 6.2 Hunk keymaps
 
