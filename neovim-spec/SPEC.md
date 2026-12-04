@@ -499,10 +499,12 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 7.2 One ghost-text source
 
 - Exactly one ghost text source at a time — Supermaven — and no AI source in the completion menu. Two overlapping ghost texts is a known annoyance; do not add a second source without a step.
+- Measured on a running instance, the rule holds: Supermaven's inline suggestion is the only ghost-text suggestion drawn into a buffer — 5.3's LSP inlay hints are annotations, not suggestions — while blink's `completion.ghost_text.enabled` reads `false` in insert mode and `true` under `cmdline`, which draws into the command line rather than into a buffer. The menu carries no AI source either — insert `sources.default` is `lsp`, `path`, `snippets` and `buffer`, the registered providers are those four plus `omni` and `cmdline`, and Supermaven's nvim-cmp source is never registered because nvim-cmp is not installed (`cmp` unloadable, `supermaven-nvim.cmp` unloaded at startup).
 
 ### 7.3 Agent clients
 
 - No Copilot-compatible agent client runs inside Neovim; the agent lives in its own terminal. One added by a step must not collide with `kk` (7.1) or `kj` / `jk` / `jj` (1.3).
+- Measured, nothing Copilot-compatible is installed or running: `site/pack/core/opt` holds the 30 registered packs and none is copilot, codeium or avante, all 30 are active on the `runtimepath`, Mason's 22 packages hold no agent client, and no `:Copilot` / `:Codeium` / `:Avante` command exists. The insert-mode keys such a client would want are mostly claimed already: `maparg` reads `kk` as Supermaven's accept callback, `jk` / `kj` / `jj` as `<Esc>`, blink's buffer-local maps take `<C-j>`, `<C-k>`, `<C-space>`, `<CR>`, `<Tab>` and `<S-Tab>`, and Supermaven's globals hold `<C-]>` and `<C-j>` — the latter shadowed by blink's buffer-local `<C-j>` in a file buffer. `<leader>` carries no insert-mode mapping, so a space-prefixed key is the free surface.
 
 ## 8. Agentic coding workflow
 
