@@ -2,9 +2,10 @@
 ansible-core = "latest"
 bun = "latest"
 go = "latest"
+java = "zulu-17"
 neovim = "nightly"
 node = "lts"
-opencode = { version = "latest", allow_builds = ["@opencode/cli"] }
 pi = { version = "latest", minimum_release_age = "0s" }
+python = "3.11"
 rust = "latest"
 uv = "latest"
