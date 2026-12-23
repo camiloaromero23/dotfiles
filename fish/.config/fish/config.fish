@@ -14,6 +14,9 @@ for p in $HOME/.nix-profile /etc/profiles/per-user/$USER /run/current-system/sw 
     end
 end
 
+set -Ux ANDROID_HOME $HOME/Library/Android/sdk
+fish_add_path $ANDROID_HOME/emulator $ANDROID_HOME/platform-tools
+
 fish_add_path /opt/local/bin
 fish_add_path --move --append /usr/local/bin
 fish_add_path $HOME/.local/bin

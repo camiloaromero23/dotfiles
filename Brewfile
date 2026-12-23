@@ -151,8 +151,6 @@ cask "notion"
 cask "obsidian"
 # Tiling window manager
 cask "omniwm"
-# AI coding agent desktop client
-cask "opencode-desktop"
 # Control your tools with a few keystrokes
 cask "raycast"
 # Modified browser that helps in responsive web development

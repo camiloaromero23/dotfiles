@@ -82,11 +82,15 @@ show_sidebar_chevrons = false  # show disclosure arrows in the sidebar
 content_align = "center"  # center | left
 note_cover_placement = "scroll"  # scroll | pinned | hidden: where a note cover image sits
 unified_sidebar = true  # merge the note list into the sidebar tree
+hidden_note_toolbar_buttons = []  # hide note toolbar buttons by ID (edit, split, preview, tables, connections, comments, outline, calendar, timeline, export-pdf, archive, trash)
 
 [typography]
 interface_font = "Dank Mono"  # app chrome font; empty = system default
 text_font = "Dank Mono"  # editor + preview font; empty = system default
 mono_font = "Dank Mono"  # code / monospace font; empty = system default
+color_headings = false  # give each heading level its own theme color, in the editor and Preview
+indent_sections = false  # indent each heading and everything under it by its level, like the outline
+section_indent_width = 3  # spaces each indent_sections level moves in, from 1 through 8
 
 [view]
 atlas_enabled = true  # the Atlas map view of the vault (sidebar row, command, Space g); on by default
@@ -185,6 +189,7 @@ usage_count = true  # send an anonymous count when ZenNotes installs or updates:
 # "vim.leaderPrefix" = "Space"  # Leader key
 # "vim.leaderOpenBuffers" = "o"  # Leader: open buffers
 # "vim.leaderCloudConflicts" = "r"  # Leader: review Cloud conflicts
+# "vim.leaderRemoteSync" = "R"  # Leader: sync remote vault now
 # "vim.leaderWorkflows" = "a"  # Leader: open workflows
 # "vim.leaderImport" = "I"  # Leader: import notes
 # "vim.leaderAtlas" = "g"  # Leader: open atlas
@@ -391,6 +396,9 @@ usage_count = true  # send an anonymous count when ZenNotes installs or updates:
 # "task.toggle-checkbox" = ""  # Editor: Toggle Checkbox
 # "task.repeat" = ""  # Editor: Repeat Task…
 # "task.remind" = ""  # Editor: Remind Task…
+# "task.plan" = ""  # Editor: Plan Task…
+# "editor.insert-today" = ""  # Editor: Insert Today's Date
+# "editor.insert-date" = ""  # Editor: Insert Date…
 # "editor.reflow-paragraph" = ""  # Editor: Reflow Paragraph
 # "database.create-record-pages" = ""  # Database: Create Pages for All Records
 # "database.columns" = ""  # Database: Choose Database Columns
@@ -416,6 +424,7 @@ usage_count = true  # send an anonymous count when ZenNotes installs or updates:
 # "pane.focus.right" = ""  # Panes: Focus Pane Right
 # "nav.search" = ""  # Go: Search Notes…
 # "nav.search-text" = ""  # Go: Search Text in Vault…
+# "nav.saved-places" = ""  # Go: Bookmarks and Layouts…
 # "nav.folder.quick" = ""  # Go: Go to Quick Notes
 # "nav.folder.inbox" = ""  # Go: Go to Inbox
 # "nav.folder.archive" = ""  # Go: Go to Archive
@@ -444,6 +453,8 @@ usage_count = true  # send an anonymous count when ZenNotes installs or updates:
 # "view.group-by-kind" = ""  # View: Toggle Grouping Notes by Kind
 # "view.focus-mode" = ""  # View: Toggle Zen Mode
 # "view.dark-sidebar" = ""  # View: Toggle Dark Sidebar
+# "view.heading-colors" = ""  # View: Toggle Heading Colors
+# "view.indent-sections" = ""  # View: Toggle Section Indent
 # "view.status-bar" = ""  # View: Toggle Status Bar
 # "view.line-numbers.off" = ""  # View: Line Numbers: Off
 # "view.line-numbers.absolute" = ""  # View: Line Numbers: Absolute
@@ -462,6 +473,8 @@ usage_count = true  # send an anonymous count when ZenNotes installs or updates:
 # "editor.completed-task.gray-strikethrough" = ""  # Editor: Completed Tasks: Strikethrough + Gray
 # "editor.which-key.toggle" = ""  # Editor: Toggle Leader Key Hints
 # "editor.live-preview.toggle" = ""  # Editor: Toggle Live Preview
+# "editor.toolbar.customize" = ""  # Editor: Customize Note Toolbar
+# "editor.tables.toggle" = ""  # Editor: Toggle Table Rendering in This Tab
 # "editor.harper.toggle" = ""  # Editor: Toggle Grammar and Spelling with Harper
 # "editor.harper.next" = ""  # Editor: Harper: Next Suggestion
 # "editor.harper.previous" = ""  # Editor: Harper: Previous Suggestion
@@ -497,6 +510,11 @@ usage_count = true  # send an anonymous count when ZenNotes installs or updates:
 # "app.file.open" = ""  # Vault: Open File…
 # "app.vault.close" = ""  # Vault: Close Current Vault
 # "app.cloud.reviewConflicts" = ""  # Vault: Review Cloud Sync Conflicts
+# "app.remote.reviewConflicts" = ""  # Vault: Review Remote Vault Conflicts
+# "app.remote.syncNow" = ""  # Vault: Sync Remote Vault Now
+# "app.remote.openOnline" = ""  # Vault: Open Remote Vault Online
+# "app.remote.workOffline" = ""  # Vault: Work Offline
+# "app.remote.workOnline" = ""  # Vault: Work Online
 # "app.cloud.reviewVaultRemoval" = ""  # Vault: Review Cloud Vault
 # "app.vault.switch" = ""  # Vault: Switch Vault…
 # "vault.rename" = ""  # Vault: Rename Vault…
@@ -508,6 +526,7 @@ usage_count = true  # send an anonymous count when ZenNotes installs or updates:
 # "cli.install" = ""  # CLI: Install Command-Line Tool (zn)
 # "cli.uninstall" = ""  # CLI: Uninstall Command-Line Tool (zn)
 # "cli.openSettings" = ""  # CLI: Open CLI Settings
+# "connectors.openSettings" = ""  # App: Open Connectors Settings
 # "workflow.tutorial" = ""  # Workflow: Start Workflows Tutorial
 # "workflow.runPicker" = ""  # Workflow: Run Workflow…
 
@@ -532,6 +551,12 @@ usage_count = true  # send an anonymous count when ZenNotes installs or updates:
 # Enabled CSS overrides. List the filenames you want active.
 # Example: "focus.css" = "on"
 [overrides]
+
+# A color and font per heading level, from Settings → Typography → Headings.
+# Keys h1.color … h6.color take red, yellow, green, teal, blue, purple, accent or gray
+# (the theme's own shades) or a hex color; h1.font … h6.font take a font family.
+# Example: "h1.color" = "red"
+[heading_styles]
 
 # Visual color tweaks from Settings → Appearance (token slug = color).
 # Example: "accent" = "#ff3b30"
