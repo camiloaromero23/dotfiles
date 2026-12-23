@@ -16,3 +16,6 @@ abbr -ag oc  'opencode'
 
 # Reload fish config
 abbr -ag sourcefish 'source ~/.config/fish/config.fish'
+
+# Old LazyVim Neovim config
+abbr -ag nvim-old 'NVIM_APPNAME=nvim-old nvim'

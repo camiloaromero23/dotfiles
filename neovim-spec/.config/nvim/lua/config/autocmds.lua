@@ -93,6 +93,18 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
+-- SPEC.md 1.5: the seventh custom autocmd group highlights the yanked region briefly.
+local highlight_yank = vim.api.nvim_create_augroup('HighlightOnYank', { clear = true })
+
+vim.api.nvim_create_autocmd('TextYankPost', {
+  group = highlight_yank,
+  desc = 'Highlight the yanked text',
+  callback = function()
+    -- SPEC.md 1.5: the base configuration's group for yanks (catppuccin-mocha resolves it to #181825 on #7ec9d8).
+    vim.hl.hl_op { higroup = 'IncSearch' }
+  end,
+})
+
 -- SPEC.md 1.5: one user command, :DailyNote [offset], over one vault-path source.
 -- The picker (3.3) and the daily-note shortcuts (3.5) read the same value.
 vim.g.obsidian_vault_path = vim.fn.expand '$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes'

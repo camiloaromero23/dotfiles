@@ -6,6 +6,9 @@ alias cat="bat"
 alias lg="lazygit"
 alias sourcezsh="source $ZDOTDIR/.zshrc"
 
+# Neovim
+alias nvim-old="NVIM_APPNAME=nvim-old nvim"
+
 # Git
 alias grpo="git remote prune origin"
 alias grpod="git remote prune origin --dry-run"

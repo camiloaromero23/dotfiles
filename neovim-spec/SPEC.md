@@ -2,7 +2,7 @@
 
 Camilo's Neovim setup: **what** exists and **why**, never how — the Lua is the agent's job.
 
-The target is `vim.pack`, Neovim's built-in plugin manager: no distribution, no third-party manager, no imported config layer, no bootstrap. Servers start with `vim.lsp.enable`, configured per server in `after/lsp/<name>.lua`; messages and the command line are the built-in `ui2`; reloading is `:restart`. It needs Neovim 0.12 or newer (0.1). The config root is `~/dotfiles/neovim-spec/.config/nvim-spec/`, symlinked to `~/.config/nvim-spec` and run as `NVIM_APPNAME=nvim-spec nvim` (8.4), beside the existing config in `~/.config/nvim`, reference only: nothing is imported from it.
+The target is `vim.pack`, Neovim's built-in plugin manager: no distribution, no third-party manager, no imported config layer, no bootstrap. Servers start with `vim.lsp.enable`, configured per server in `after/lsp/<name>.lua`; messages and the command line are the built-in `ui2`; reloading is `:restart`. It needs Neovim 0.12 or newer (0.1). The config root is `~/dotfiles/neovim-spec/.config/nvim/`, stowed to `~/.config/nvim` and run as ordinary `nvim` (8.4); the previous config in `~/.config/nvim-old` is kept untouched and reachable as `nvim-old`, reference only: nothing is imported from it.
 
 It is **agent input, not a tutorial**: implement the step you are named, nothing else.
 
@@ -11,7 +11,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 ## How to use this with an agent
 
 - Name one step. The agent implements **only** that step and adds nothing beyond it.
-- Self-checks, nothing more: `NVIM_APPNAME=nvim-spec nvim --headless +qa` (starts without errors) and `:verbose map <key>` (mapping exists at the expected key).
+- Self-checks, nothing more: `nvim --headless +qa` (starts without errors) and `:verbose map <key>` (mapping exists at the expected key).
 - No test projects, no UI driving: the human verifies behavior after a reload.
 - Human loop: `:wa` (unsaved buffers block a restart; `:restart +qall!` discards them instead), `:restart`, verify by hand, review and commit in the dotfiles repo.
 - Run the agent in a separate terminal, never in a `:terminal` buffer — `:restart` kills it.
@@ -49,7 +49,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 ### 0.4 Git
 
 - `~/dotfiles/neovim-spec/` holds this spec and the config together: one commit carries a behavior with the plugin revisions it needs; nothing generated belongs in either tree, and scratch and local-data paths stay ignored.
-- `~/.config/nvim` is its own git repository, read-only: read its files, never edit them.
+- `~/.config/nvim-old` is the previous config's git repository, read-only: read its files, never edit them.
 
 ## 1. Foundation
 
@@ -78,6 +78,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `updatetime` / `timeoutlen` | 50 / 250 |
 | `undofile` | on |
 | `hlsearch` | off |
+| `clipboard` | `unnamedplus` — yanks, deletes and pastes use the system clipboard |
 | `whichwrap` | extended to `<,>,[,],h,l` |
 | `list` / `listchars` | on, with the default `tab:> `, `trail:-`, `nbsp:+` — a tab shows `> `, each trailing space `-` |
 | `cursorline` | on — the current line is painted |
@@ -123,7 +124,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 1.5 Autocmds and user commands
 
-- Six custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); another builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step; the third gives the special buffers that are not files — help, checkhealth, quickfix, grug-far, startuptime and the gitsigns blame panels — a buffer-local `q` that closes the window and deletes the buffer, so every real buffer keeps `q` for macro recording; the fourth starts Treesitter highlighting and indent on `FileType`, but only for a language whose parser is installed (4.1); the fifth lints the buffer on `BufWritePost` (5.6), because the linter runner is pull-based and nothing would ever ask it; and the sixth sets `package-info`'s five buffer-local `<leader>D*` keys when a `package.json` buffer is entered (8.2), so those keys exist there and nowhere else. One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
+- Seven custom autocmd groups: one refreshes code lenses in **markdown buffers only**, when an attached client supports lenses — global code lenses are off (5.3); another builds the file finder's native library on install and update (3.1), so a fresh machine needs no manual step; the third gives the special buffers that are not files — help, checkhealth, quickfix, grug-far, startuptime and the gitsigns blame panels — a buffer-local `q` that closes the window and deletes the buffer, so every real buffer keeps `q` for macro recording; the fourth starts Treesitter highlighting and indent on `FileType`, but only for a language whose parser is installed (4.1); the fifth lints the buffer on `BufWritePost` (5.6), because the linter runner is pull-based and nothing would ever ask it; and the sixth sets `package-info`'s five buffer-local `<leader>D*` keys when a `package.json` buffer is entered (8.2), so those keys exist there and nowhere else; and the seventh highlights the yanked region briefly on `TextYankPost` using the base configuration's `IncSearch` highlight group. One user command, `:DailyNote [offset]`, creates or opens an Obsidian daily note from a vault template.
 - The vault lives at `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes`: daily notes are `01-daily/YYYY-MM-DD-weekday.md`, created from `Templates/Daily Note.md` with its `{{date:YY-MM-DD-dddd}}` placeholder filled in. The optional offset is a whole number of days: `-1` is yesterday, `1` is tomorrow, empty is today.
 
 ### 1.6 Restarting the config
@@ -406,7 +407,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | `gr` | Vim's virtual-replace operator | an LSP map on `gr` would also make the `grn` / `gra` / `grr` / `gri` / `grt` prefix ambiguous |
 | `gi`, `gy` | Vim's insert-at-last-change; nothing | `gi` is a real built-in motion, and `gy` would only repeat the type definition `grt` already answers |
 
-- Measured with `maparg` in a Lua buffer (`lua_ls` attached) and a TypeScript buffer (`oxlint` and `tsc` attached): `K`, `<leader>la`, `<leader>ll`, `<leader>lr` and `gd` are all global (`buffer=0`) in both, `gD` reads `buffer=1` and `Go to source definition` in the TypeScript buffer only, and `:verbose map gd` reports `n  gd  * <Lua …: ~/.config/nvim-spec/lua/plugins/lsp.lua:93>  Go to definition`.
+- Measured with `maparg` in a Lua buffer (`lua_ls` attached) and a TypeScript buffer (`oxlint` and `tsc` attached): `K`, `<leader>la`, `<leader>ll`, `<leader>lr` and `gd` are all global (`buffer=0`) in both, `gD` reads `buffer=1` and `Go to source definition` in the TypeScript buffer only, and `:verbose map gd` reports `n  gd  * <Lua …: ~/.config/nvim/lua/plugins/lsp.lua:93>  Go to definition`.
 
 ## 6. Git
 
@@ -517,7 +518,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - cwd is the path the OS resolves, the same one plenary reads from `uv.fs_realpath "."`. Neovim stores a buffer's name resolved too, so a file opened through a symlink still strips to the same relative path rather than falling back to an absolute one.
 - On success it sets the `+` register and notifies `Copied relative path to clipboard: <path>` at `INFO` — the base configuration's message and the shape 6.5 uses. The path is copied verbatim, so a name holding spaces or non-ASCII characters needs no quoting and is pasted as it sits on disk.
 - An unnamed buffer has no path to shorten, so it notifies `Relative path: this buffer has no file` at `WARN` and copies nothing: `+` keeps what it held, where the base configuration would have overwritten it with an empty string.
-- Measured, cwd a scratch root, every value read back out of `+`: `a/b/file.txt` for a file in a subdirectory, `top.txt` for a file whose directory is cwd, `/…/outside/other.txt` for a file outside cwd, and `with space/ña me.txt` for a name with a space and a non-ASCII character. The same inputs given as absolute paths to plenary's `make_relative` — a throwaway script outside this config, `nvim --clean --headless` with the installed plenary on `runtimepath` — returned the same strings, left the outside file's absolute path untouched, and `Path:new(cwd):make_relative()` returned `.`. A buffer opened through the `~/.config/nvim-spec` symlink with cwd the repository root copied `.config/nvim-spec/lua/plugins/utils.lua`, not the absolute path.
+- Measured, cwd a scratch root, every value read back out of `+`: `a/b/file.txt` for a file in a subdirectory, `top.txt` for a file whose directory is cwd, `/…/outside/other.txt` for a file outside cwd, and `with space/ña me.txt` for a name with a space and a non-ASCII character. The same inputs given as absolute paths to plenary's `make_relative` — a throwaway script outside this config, `nvim --clean --headless` with the installed plenary on `runtimepath` — returned the same strings, left the outside file's absolute path untouched, and `Path:new(cwd):make_relative()` returned `.`. A buffer opened through `~/.config/nvim` with cwd the repository root copied `.config/nvim/lua/plugins/utils.lua`, not the absolute path.
 - The one difference from the base configuration is that it copies `expand("%")` unnormalized, so a file outside cwd opened as `../outside/other.txt` copies that spelling, while this key always makes the name absolute first and copies the absolute path; a file inside cwd is the same string either way.
 - `<leader>yf` is the only key this step adds. 8.2's sibling keys, its `#L<line>` suffixes and its `package-info` keys stay that step's.
 
@@ -555,23 +556,23 @@ local c = 3
 
 1. Human writes or edits one step in this file.
 2. Keep that step small enough that its diff can be read in one sitting.
-3. Agent implements only that step in `~/dotfiles/neovim-spec/.config/nvim-spec/`.
-4. Agent self-checks: `NVIM_APPNAME=nvim-spec nvim --headless +qa`, `:verbose map <key>`.
+3. Agent implements only that step in `~/dotfiles/neovim-spec/.config/nvim/`.
+4. Agent self-checks: `nvim --headless +qa`, `:verbose map <key>`.
 5. Human: `:wa`, reload, verify behavior, review the diff.
 6. Human commits in the dotfiles repo, where both the step and the config live.
 
 ### 8.4 Opening this spec
 
-- The fish configuration defines an `nvim-spec` abbreviation that runs `NVIM_APPNAME=nvim-spec nvim` — the ordinary binary with one variable in front of it, no wrapper script.
-- `NVIM_APPNAME=nvim-spec` derives every root from the appname: config from `~/.config/nvim-spec` (symlinked to `neovim-spec/.config/nvim-spec`), data from `~/.local/share/nvim-spec`, state from `~/.local/state/nvim-spec`.
-- That instance grows out of this spec and runs beside — never on top of — `~/.config/nvim`. The two never share config, plugin data or shada, and the old config stays as long as wanted.
-- Open this file inside that instance, so the step and the config implementing it sit in one editor.
+- Stow installs the config: `stow --target=$HOME neovim-spec` links `~/.config/nvim` to `~/dotfiles/neovim-spec/.config/nvim`; `.stow-local-ignore` keeps the spec and `.atl` out of `$HOME`. Ordinary `nvim` is this config — no wrapper script, no `NVIM_APPNAME`.
+- Its roots are Neovim's defaults: config from `~/.config/nvim`, data from `~/.local/share/nvim`, state from `~/.local/state/nvim`.
+- The previous config lives at `~/.config/nvim-old` with its own data and state (`~/.local/share/nvim-old`, `~/.local/state/nvim-old`) and is reached with `nvim-old` — an abbreviation in fish and an alias in zsh that runs `NVIM_APPNAME=nvim-old nvim`. The two never share config, plugin data or shada, and the old config stays as long as wanted.
+- Open this file inside `nvim`, so the step and the config implementing it sit in one editor.
 
 ## 9. Wrap up
 
 ### 9.1 A clean start
 
-- A fresh `NVIM_APPNAME=nvim-spec nvim` starts with `:messages` empty and `v:errmsg` `""`. (`Verify:` `:lua =vim.v.errmsg` and `:messages`.)
+- A fresh `nvim` starts with `:messages` empty and `v:errmsg` `""`. (`Verify:` `:lua =vim.v.errmsg` and `:messages`.)
 - The one known deviation today is the silent `E216` from mini.files' setup (3.4): this step either clears it or, if it is still harmless, records it here as accepted.
 - Checked on the whole config, not just on that deviation: the only `v:errmsg` a start sets is that `E216`, and `:messages` stays empty, so no other plugin's `setup` or command contributes one. Both of mini.files' clears fail at setup time — `silent! autocmd! FileExplorer *` and `silent! autocmd! nvim.dir *` — because netrw's `netrwPlugin.vim` and Neovim 0.13's `plugin/dir.lua` create those groups after `init.lua` has run, and `v:errmsg` keeps the second, as 3.4 records.
 - It is cleared rather than accepted: `lua/plugins/mini.lua` creates `FileExplorer` and `nvim.dir` empty just before `mini.files`' `setup`, which is what the two clears look for. The groups are Neovim's own, not this config's: each owner creates its own again with `clear = true` and then fills it, so the empty pre-creation stands in for nothing — every autocommand on a fresh start is the same set as before the change, and `mini.files` still opens, navigates and applies a rename. `:lua =vim.v.errmsg` prints `""` and `:messages` is empty.
@@ -580,7 +581,7 @@ local c = 3
 ### 9.2 Alt move action
 
 - The `<M-j>` / `<M-k>` line move (1.3) — the line or selection down / up, with a count and stopped by the buffer edge, in normal, insert and visual mode — was suspected faulty and is now measured: the suspicion was right, two behaviours were wrong, and 1.3's row stands as written.
-- Measured in a headless `NVIM_APPNAME=nvim-spec` instance against the real config, before and after, with `nvim_win_get_cursor` and the buffer text recorded around every key press: one line and a count up and down in normal and visual mode; both buffer edges; a count larger than the room left; a single-line buffer; an empty buffer; a `nomodifiable` buffer; insert mode returning to insert at the same column with the typed text intact; a linewise selection, a charwise one and a selection ending on the last line; `==` on plain text, Markdown and Lua; and a closed fold in all three modes. The clamp arithmetic — `min([line('$'), …])` down, `max([0, …])` up — was correct in all four combinations of direction and count, and is unchanged.
+- Measured in a headless `nvim` instance against the real config, before and after, with `nvim_win_get_cursor` and the buffer text recorded around every key press: one line and a count up and down in normal and visual mode; both buffer edges; a count larger than the room left; a single-line buffer; an empty buffer; a `nomodifiable` buffer; insert mode returning to insert at the same column with the typed text intact; a linewise selection, a charwise one and a selection ending on the last line; `==` on plain text, Markdown and Lua; and a closed fold in all three modes. The clamp arithmetic — `min([line('$'), …])` down, `max([0, …])` up — was correct in all four combinations of direction and count, and is unchanged.
 - The first defect was `<M-j>` on a closed fold. `:move` moves a closed fold as one block, so `line('.') + v:count1` is a target *inside* the range being moved, which is `E134: Cannot move a range of lines into itself`: the key moved nothing and only `v:errmsg` carried the error. Folds come from Treesitter with `foldmethod=expr` (4.1) and start open, so it took a `zc` on a function to reach it, and then normal and insert mode both raised it. The down target is now measured from the fold's last line, `max([line('.'), foldclosedend(line('.'))])` — the line itself when it is in no fold — so the fold moves by the count and the buffer edge still stops it: `<M-j>` on a closed fold moves the fold one line down, `2<M-j>` two, and a fold that ends at the last line moves nothing and reports nothing. The up side needs no such change: the cursor on a closed fold sits on its first line, so `line('.') - v:count1 - 1` is always above the fold.
 - The second defect was the trailing `==` (`=gv` in visual mode). It reindented the line it had just moved, which is text the key never touched: a Markdown list continuation `  continuation` came out `continuation`, a plain-text line `    indented` lost its indent on a move that moved nothing, a Lua table entry `    a = 1,` was rewritten to Treesitter's two-space depth, and moving a line out of a Lua long string stripped its indent. On a closed fold `==` reindented *every* line of the fold — moving a line into a folded function added two spaces to its `return 2` — and at either buffer edge, where the move is a no-op, it still reindented the line under the cursor. The reindent is gone: `:move` alone, which also leaves the cursor's column and the moved text's bytes alone. LazyVim's rhs carries the same `==`; 1.3's row never named a reindent, so what the keys do is what the row says.
 - Confirmed and unchanged: normal-mode `u` restores the previous order in one press, so a move is one undo step; insert mode returns to insert at the same column with the typed text in place, and carries no count because digits typed there are text, so it moves one line — the reading 1.3's row takes; visual mode keeps the selection as a selection on the moved block, and `d` right after deletes exactly that block; a count with less room left than it asks for stops at the edge instead of raising `E16`; a `nomodifiable` buffer refuses with `E21` and changes nothing. `maparg` still reports the six mappings on `<M-j>` / `<M-k>` in `n`, `i` and `v` with the 1.3 descriptions, and the two up mappings differ from before only in the `==` they dropped.

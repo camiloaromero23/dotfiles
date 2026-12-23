@@ -1,5 +1,13 @@
 -- SPEC.md 2.4: buffers in bufferline.nvim, visible even for a single buffer; vim.pack records the revision (1.1).
 vim.pack.add { { src = "https://github.com/akinsho/bufferline.nvim" } }
+-- bufferline 4.9.1 still calls vim.F.if_nil at setup and on every ColorScheme; Neovim 0.13 deprecates
+-- it and warns at startup. Keep the same helper here until the plugin drops the call.
+vim.F.if_nil = function(a, b)
+  if a == nil then
+    return b
+  end
+  return a
+end
 
 local icons = require "config.user.icons"
 

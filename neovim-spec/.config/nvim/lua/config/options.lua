@@ -79,6 +79,8 @@ vim.o.updatetime = 50 -- hover and blame react immediately
 vim.o.timeoutlen = 250 -- sequenced mappings do not feel sticky
 vim.o.undofile = true
 vim.o.hlsearch = false
+-- The system clipboard is shared: yanks, deletes and pastes use the `+` register.
+vim.o.clipboard = "unnamedplus"
 
 -- Extended to <,>,[,],h,l; Neovim's b,s defaults stay.
 vim.o.whichwrap = "b,s,<,>,[,],h,l"
