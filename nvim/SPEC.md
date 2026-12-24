@@ -2,7 +2,7 @@
 
 Camilo's Neovim setup: **what** exists and **why**, never how — the Lua is the agent's job.
 
-The target is `vim.pack`, Neovim's built-in plugin manager: no distribution, no third-party manager, no imported config layer, no bootstrap. Servers start with `vim.lsp.enable`, configured per server in `after/lsp/<name>.lua`; messages and the command line are the built-in `ui2`; reloading is `:restart`. It needs Neovim 0.12 or newer (0.1). The config root is `~/dotfiles/neovim-spec/.config/nvim/`, stowed to `~/.config/nvim` and run as ordinary `nvim` (8.4); the previous config in `~/.config/nvim-old` is kept untouched and reachable as `nvim-old`, reference only: nothing is imported from it.
+The target is `vim.pack`, Neovim's built-in plugin manager: no distribution, no third-party manager, no imported config layer, no bootstrap. Servers start with `vim.lsp.enable`, configured per server in `after/lsp/<name>.lua`; messages and the command line are the built-in `ui2`; reloading is `:restart`. It needs Neovim 0.12 or newer (0.1). The config root is `~/dotfiles/nvim/.config/nvim/`, stowed to `~/.config/nvim` and run as ordinary `nvim` (8.4); the previous config in `~/.config/nvim-old` is kept untouched and reachable as `nvim-old`, reference only: nothing is imported from it.
 
 It is **agent input, not a tutorial**: implement the step you are named, nothing else.
 
@@ -48,7 +48,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 0.4 Git
 
-- `~/dotfiles/neovim-spec/` holds this spec and the config together: one commit carries a behavior with the plugin revisions it needs; nothing generated belongs in either tree, and scratch and local-data paths stay ignored.
+- `~/dotfiles/nvim/` holds this spec and the config together: one commit carries a behavior with the plugin revisions it needs; nothing generated belongs in either tree, and scratch and local-data paths stay ignored.
 - `~/.config/nvim-old` is the previous config's git repository, read-only: read its files, never edit them.
 
 ## 1. Foundation
@@ -556,14 +556,14 @@ local c = 3
 
 1. Human writes or edits one step in this file.
 2. Keep that step small enough that its diff can be read in one sitting.
-3. Agent implements only that step in `~/dotfiles/neovim-spec/.config/nvim/`.
+3. Agent implements only that step in `~/dotfiles/nvim/.config/nvim/`.
 4. Agent self-checks: `nvim --headless +qa`, `:verbose map <key>`.
 5. Human: `:wa`, reload, verify behavior, review the diff.
 6. Human commits in the dotfiles repo, where both the step and the config live.
 
 ### 8.4 Opening this spec
 
-- Stow installs the config: `stow --target=$HOME neovim-spec` links `~/.config/nvim` to `~/dotfiles/neovim-spec/.config/nvim`; `.stow-local-ignore` keeps the spec and `.atl` out of `$HOME`. Ordinary `nvim` is this config — no wrapper script, no `NVIM_APPNAME`.
+- Stow installs the config: `stow --target=$HOME nvim` links `~/.config/nvim` to `~/dotfiles/nvim/.config/nvim`; `.stow-local-ignore` keeps the spec and `.atl` out of `$HOME`. Ordinary `nvim` is this config — no wrapper script, no `NVIM_APPNAME`.
 - Its roots are Neovim's defaults: config from `~/.config/nvim`, data from `~/.local/share/nvim`, state from `~/.local/state/nvim`.
 - The previous config lives at `~/.config/nvim-old` with its own data and state (`~/.local/share/nvim-old`, `~/.local/state/nvim-old`) and is reached with `nvim-old` — an abbreviation in fish and an alias in zsh that runs `NVIM_APPNAME=nvim-old nvim`. The two never share config, plugin data or shada, and the old config stays as long as wanted.
 - Open this file inside `nvim`, so the step and the config implementing it sit in one editor.
