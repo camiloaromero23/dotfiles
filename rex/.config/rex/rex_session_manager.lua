@@ -4,10 +4,12 @@
 -- below to your Rex `init.lua`, creating that file when it is missing. Run
 -- `init` again after the binary moves (a mise upgrade installs it in a new
 -- directory). It takes your prefix and, optionally, the shell new tabs should
--- start:
+-- start and the Rex server to operate on:
 --
 --   require("rex_session_manager").setup("ctrl+a")
 --   require("rex_session_manager").setup("ctrl+a", { shell = "/opt/homebrew/bin/fish" })
+--   require("rex_session_manager").setup("ctrl+a", { server = "THD MacBook Pro" })
+--   require("rex_session_manager").setup("ctrl+a", { shell = "/opt/homebrew/bin/fish", server = "THD MacBook Pro" })
 --
 -- The binary owns the session logic: it reads and validates the project
 -- presets in `sessions/` beside this file, lists, creates, and destroys
@@ -19,8 +21,10 @@
 --   wrapper, a handler registered with `rex.on`, or a function reached through
 --   `rex.invoke` gets `nil, "failed"` instead of a prompt, so every `ask` below
 --   stays on the action's own stack;
--- * `rex.client.queue("session.select", ...)`, which shows a session in the
---   invoking app after the action returns.
+-- * `rex.client.queue("session.select", ...)`, which shows a local session in
+--   the invoking app after the action returns. A remote target is selected
+--   through the target server's matching app client by the binary's `select`
+--   command instead, never queued on the local server.
 --
 -- Every binary call passes `--sessions-dir` and `--marks-dir` explicitly, so
 -- the presets are the ones beside this config and the marks land in the same
@@ -32,6 +36,12 @@
 -- its own default shell (your login shell), not the Rex app's
 -- `Workspace.terminalStartupCommand` preference. `setup`'s options set it; a
 -- call made directly on `M.run` may set `M.SHELL` itself.
+--
+-- `M.SERVER` is the Rex server host to operate on, sent as the binary's
+-- `--server HOST` (and from there as `rex -S HOST api call ...`). Left nil,
+-- commands talk to the local Rex server. A preset's own top-level `server`
+-- overrides it for that preset's jump. `setup`'s options set it; a call made
+-- directly on `M.run` may set `M.SERVER` itself.
 
 local NAME = "rex-session-manager"
 -- An absolute path: actions run with Rex's restricted PATH
@@ -70,6 +80,11 @@ M.MARKS_PATH = MARKS_PATH
 -- or directly when calling the functions below without `setup`.
 M.SHELL = nil
 
+-- The Rex server host to operate on, such as "THD MacBook Pro". nil talks to the
+-- local Rex server. Set it with `setup(PREFIX, { server = ... })`, or directly
+-- when calling the functions below without `setup`.
+M.SERVER = nil
+
 local function fail(message)
   error(message, 0)
 end
@@ -79,7 +94,7 @@ end
 -- raises the binary's own message plus its exit status.
 function M.run(...)
   -- The global arguments first, so the caller's own can follow `--`; `--shell`
-  -- goes in only when this module sets a shell.
+  -- and `--server` go in only when this module sets them.
   local arguments = {
     BINARY,
     "--sessions-dir",
@@ -90,6 +105,10 @@ function M.run(...)
   if M.SHELL ~= nil then
     arguments[#arguments + 1] = "--shell"
     arguments[#arguments + 1] = M.SHELL
+  end
+  if M.SERVER ~= nil then
+    arguments[#arguments + 1] = "--server"
+    arguments[#arguments + 1] = M.SERVER
   end
   for index = 1, select("#", ...) do
     arguments[#arguments + 1] = select(index, ...)
@@ -125,14 +144,131 @@ function M.run(...)
   return decoded
 end
 
--- Reuse or create the project's session, then show it in the invoking client.
--- The select is queued, so it runs after the calling action returns.
-function M.jump(project)
-  local target = M.run("jump", "--", project)
+-- Select through the existing Rex client connections without spawning three
+-- rex CLI processes. Returns true only when the target server's matching app
+-- client accepted `session.select`; false falls back to the binary, which
+-- polls and retries within its 10-second timeout for slow connections.
+local function select_remote_direct(server, client_id, session_id, window_id)
+  local available = false
+  for _, label in ipairs(rex.servers() or {}) do
+    if label == server then
+      available = true
+      break
+    end
+  end
+  if not available then
+    return false
+  end
+  local inspected = rex.call("client.inspect", { client_id = client_id })
+  if inspected == nil or inspected.client == nil or inspected.client.info == nil then
+    return false
+  end
+  local local_info = inspected.client.info
+  local remote = rex.server(server)
+  local listed = remote.call("client.list", {})
+  if listed == nil then
+    return false
+  end
+  local args = { session_id = session_id }
+  if window_id ~= nil and window_id ~= "" then
+    args.window_id = window_id
+  end
+  for _, candidate in ipairs(listed.clients or {}) do
+    local info = candidate.info or {}
+    local same_label = local_info.label == nil
+      or local_info.label == ""
+      or info.label == local_info.label
+    if candidate.connection_state == "connected"
+      and info.kind == local_info.kind
+      and info.platform == local_info.platform
+      and info.name == local_info.name
+      and same_label
+    then
+      local performed = remote.call("client.perform", {
+        client_id = candidate.client_id,
+        action = "session.select",
+        args = args,
+        timeout_ms = 1000,
+      })
+      if type(performed) == "table" and performed.performed_by ~= nil then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+-- Select a remote session through the target server's matching app client.
+-- The direct Rex API path is the fast path; the binary handles a missing or
+-- slow connection with polling and its 10-second deadline.
+local function select_remote(server, client_id, session_id, window_id)
+  local ok, selected = pcall(
+    select_remote_direct,
+    server,
+    client_id,
+    session_id,
+    window_id
+  )
+  if ok and selected then
+    return
+  end
+  if window_id ~= nil and window_id ~= "" then
+    M.run(
+      "select",
+      "--target-server",
+      server,
+      "--client-id",
+      client_id,
+      "--window-id",
+      window_id,
+      "--",
+      session_id
+    )
+  else
+    M.run(
+      "select",
+      "--target-server",
+      server,
+      "--client-id",
+      client_id,
+      "--",
+      session_id
+    )
+  end
+end
+
+-- Show a target session in the invoking app: a remote target is selected
+-- through the target server's matching app client; a local target is queued,
+-- so it runs after the calling action returns.
+local function select_target(target, client_id)
+  if target.server ~= nil and target.server ~= "" then
+    if client_id == nil or client_id == "" then
+      fail(
+        "selecting a session on a remote server needs the invoking client; "
+          .. "run it from a Rex shortcut or pass -C"
+      )
+    end
+    select_remote(target.server, client_id, target.session_id, target.window_id)
+    return
+  end
   rex.client.queue("session.select", {
     session_id = target.session_id,
     window_id = target.window_id,
   })
+end
+
+-- Reuse or create the project's session, then show it in the invoking client.
+-- `client_id` is the invoking app client, used when the target is remote.
+function M.jump(project, client_id)
+  local target = M.run("jump", "--", project)
+  select_target(target, client_id)
+  return target
+end
+
+-- Like M.jump_mark, with the invoking app client id for remote targets.
+local function jump_mark_with_client(client_id, ...)
+  local target = M.run("jump-mark", ...)
+  select_target(target, client_id)
   return target
 end
 
@@ -141,12 +277,7 @@ end
 -- the binary's own selector: `--position N` from the q/w/e/r keys, or `--` and
 -- the name the marks menu returned.
 function M.jump_mark(...)
-  local target = M.run("jump-mark", ...)
-  rex.client.queue("session.select", {
-    session_id = target.session_id,
-    window_id = target.window_id,
-  })
-  return target
+  return jump_mark_with_client(nil, ...)
 end
 
 local MODES = { projects = true, active = true, close = true, save = true, delete = true }
@@ -210,13 +341,23 @@ local function session_manager(ctx, args)
   end
 
   if mode == "projects" then
-    M.jump(choice)
+    M.jump(choice, ctx.client_id)
   elseif mode == "active" then
-    -- pcall keeps the native message free of a Lua file:line prefix. It wraps
-    -- only the queue, never the prompt.
-    local ok, err = pcall(rex.client.queue, "session.select", { session_id = choice })
-    if not ok then
-      fail(tostring(err))
+    -- A remote row's encoded id names its own server; M.SERVER covers the
+    -- base rows too. Either way the binary selects through the target
+    -- server's matching app client. A local row stays queued.
+    local encoded_remote = type(choice) == "string" and choice:sub(1, 7) == "remote:"
+    if M.SERVER ~= nil or encoded_remote then
+      -- M.run adds the global --server when set; the binary parses the
+      -- encoded id's own server first.
+      M.run("select", "--client-id", ctx.client_id, "--", choice)
+    else
+      -- pcall keeps the native message free of a Lua file:line prefix. It wraps
+      -- only the queue, never the prompt.
+      local ok, err = pcall(rex.client.queue, "session.select", { session_id = choice })
+      if not ok then
+        fail(tostring(err))
+      end
     end
   elseif mode == "close" then
     -- Choosing the row is the whole decision: the binary destroys exactly
@@ -311,18 +452,25 @@ local function marks_menu(ctx)
     return {}
   end
 
-  M.jump_mark("--", choice)
+  jump_mark_with_client(ctx.client_id, "--", choice)
   return {}
 end
 
 -- Register the actions and their default keys. Call once with your prefix,
--- and optionally the shell new tabs should start:
+-- and optionally the shell new tabs should start and/or the Rex server to talk
+-- to:
 --
 --   require("rex_session_manager").setup("ctrl+a", { shell = "/opt/homebrew/bin/fish" })
+--   require("rex_session_manager").setup("ctrl+a", { server = "THD MacBook Pro" })
+--   require("rex_session_manager").setup(
+--     "ctrl+a",
+--     { shell = "/opt/homebrew/bin/fish", server = "THD MacBook Pro" }
+--   )
 --
 -- `options.shell` is a path or a name such as "/opt/homebrew/bin/fish". Left
--- out, Rex starts its own default shell, your login shell. Bind `jump_project`
--- to your own projects, for example:
+-- out, Rex starts its own default shell, your login shell. `options.server` is
+-- a non-empty Rex server host; left out, the local Rex server is used. Bind
+-- `jump_project` to your own projects, for example:
 --
 --   rex.bind(PREFIX .. ">n", "jump_project", { project = "nvim" })
 function M.setup(PREFIX, options)
@@ -342,6 +490,15 @@ function M.setup(PREFIX, options)
       end
       M.SHELL = options.shell
     end
+    if options.server ~= nil then
+      if type(options.server) ~= "string" or options.server == "" then
+        fail(
+          "setup: server must be a non-empty string, the Rex server host to "
+            .. 'operate on, for example "THD MacBook Pro"'
+        )
+      end
+      M.SERVER = options.server
+    end
   end
 
   rex.action{
@@ -359,8 +516,8 @@ function M.setup(PREFIX, options)
     description = "Open the project preset from " .. SESSIONS_PATH .. ", reusing its session when one is running.",
     category = "Sessions",
     args = { project = "string" },
-    run = function(_, args)
-      local target = M.jump(args.project)
+    run = function(ctx, args)
+      local target = M.jump(args.project, ctx.client_id)
       return { session_id = target.session_id }
     end,
   }
@@ -387,8 +544,8 @@ function M.setup(PREFIX, options)
     category = "Sessions",
     keywords = "marks harpoon position q w e r",
     args = { position = "string" },
-    run = function(_, args)
-      local target = M.jump_mark("--position", args.position)
+    run = function(ctx, args)
+      local target = jump_mark_with_client(ctx.client_id, "--position", args.position)
       return { session_id = target.session_id }
     end,
   }
