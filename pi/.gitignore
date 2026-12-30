@@ -1,0 +1,7 @@
+# Ignore Pi runtime state; keep only the tracked theme.
+*
+!.gitignore
+!.pi/
+!.pi/agent/
+!.pi/agent/themes/
+!.pi/agent/themes/catppuccin-mocha.json
