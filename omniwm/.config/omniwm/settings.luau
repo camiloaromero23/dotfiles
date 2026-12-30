@@ -72,6 +72,13 @@ local settings: OmniWMSettings = {
             id = "2ABA7D6B-25C2-423E-817A-5C16B2CFFBCE",
             layout = "float",
         },
+        {
+            assignToWorkspace = "6",
+            axRole = "AXWindow",
+            axSubrole = "AXStandardWindow",
+            bundleId = "com.microsoft.Outlook",
+            id = "D42422F5-F1C7-4B6F-AA66-DBE679BF188A",
+        },
     },
     appTheming = {
         custom = {},
