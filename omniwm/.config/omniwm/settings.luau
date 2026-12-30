@@ -165,6 +165,7 @@ local settings: OmniWMSettings = {
         updateChecksEnabled = true,
         workspaceAutoBackAndForth = false,
         workspaceSwitchWrapAround = true,
+        tileSettingsWindow = true,
     },
     gestures = {
         dwindleGroupDragAcrossDisplays = "group",
