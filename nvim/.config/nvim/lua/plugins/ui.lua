@@ -64,8 +64,6 @@ require("catppuccin").setup {
       SnacksIndent = { fg = "#313244" },
       SnacksNormal = { bg = colors.base },
 
-      SupermavenSuggestion = { link = "Comment" },
-
       -- Groups the base configuration overrides for plugins this config does not carry: navic's text,
       -- package-info's two versions, showkeys' three highlights, and one plugin-local transparent
       -- colour. Nothing draws them today; they are set so a rebuild that adds one of those plugins, or

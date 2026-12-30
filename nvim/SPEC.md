@@ -31,6 +31,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 | --- | --- |
 | git | fetches the plugin revisions `vim.pack` installs; holds the config repo |
 | tree-sitter CLI + C compiler | builds parsers from source on the treesitter `main` branch |
+| cargo + rustup | builds blink.cmp's Rust fuzzy matcher and fff.nvim's fallback native library |
 | curl and tar | parser and prebuilt-binary downloads |
 | Node.js + npm | installs most servers and formatters |
 | python3 ≥ 3.10 | builds Mason's pypi packages; `black` refuses to install on an older interpreter |
@@ -58,7 +59,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - `init.lua` is the entry point: it loads the option, keymap, autocmd and plugin modules and nothing else.
 - `vim.pack` manages plugins: no manager to clone, no bootstrap step from a fresh machine to a working config (`Verify:` `:help vim.pack`).
 - One file per concern — options, keymaps, autocmds, LSP helpers, user icons — and plugins grouped by topic under `lua/plugins/`.
-- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `formatting`, `diagnostics`, `bufferline`, `fff`, `harpoon`, `todos`, `rainbow`, `treesitter`, `treesj`, `template-string`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `package-info`, `supermaven`, `grug`, `bullets`, `tsc`, `undotree`, `diffview`.
+- Plugin files, one topic each: `blink`, `lsp`, `snacks`, `gitsigns`, `lualine`, `mini`, `ui`, `utils`, `formatting`, `diagnostics`, `bufferline`, `fff`, `harpoon`, `todos`, `rainbow`, `treesitter`, `treesj`, `template-string`, `render-markdown`, `nvim-lint`, `nvim-highlight-colors`, `package-info`, `grug`, `bullets`, `tsc`, `undotree`, `diffview`.
 - stylua owns Lua formatting: 2 spaces, 120 columns, no call parentheses. Every plugin resolves to one revision recorded beside this spec, so a rebuild elsewhere reproduces the set; file name and format are the implementation's choice (`Verify:` `:help vim.pack`).
 - `Why:` one file per concern keeps a step's diff small and reviewable.
 - Do not restructure this layout unless a step says so.
@@ -137,7 +138,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 2.1 Colorscheme
 
-- Catppuccin `mocha`, with auto-integrations so plugins pick up its highlights. Custom highlight overrides cover blink, diagnostic virtual text, diagnostic hint text with its float border and sign, other diagnostic floats, picker chrome, and Supermaven suggestions; the diagnostic ones make the annotated text italic and borderless, reading as annotation, not a box.
+- Catppuccin `mocha`, with auto-integrations so plugins pick up its highlights. Custom highlight overrides cover blink, diagnostic virtual text, diagnostic hint text with its float border and sign, other diagnostic floats, and picker chrome; the diagnostic ones make the annotated text italic and borderless, reading as annotation, not a box.
 - The flavour is named `mocha` rather than left to `auto` with the dark background resolving to `mocha`: the same colours, and a name that does not depend on `'background'`.
 - Integrations are the detected set and nothing else: no plugin is named in an `integrations` list, so a plugin's highlights arrive exactly when the plugin is installed. The base configuration works the same way, and its longer list is its larger plugin set — `dap`, `noice`, `telescope`, `which-key`, `cmp`, `treesitter_context`, `flash` and the rest have no counterpart here. Where a plugin is missing nothing is switched on by hand, because an integration for a plugin that is not installed writes groups no window draws.
 - The override groups are the base configuration's full set. Beyond the ones above: the cursor-line number in `blue` where the palette has its own colour, the untracked-file sign in `gray`, and the snacks dashboard text, key and terminal, the indent guide and the normal background.
@@ -290,7 +291,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - One tool installer, `WhoIsSethDaniel/mason-tool-installer.nvim`, owns installation for every tool this spec names — servers here, formatters (5.5) and linters (5.6) — through one Mason-package `ensure_installed` list. No auto-update: a tool moves only when a step moves it. Starting a server stays `vim.lsp.enable`'s job, never the installer's.
 - **Fourteen languages, each with a working server:** astro, docker, git, go, json, lua, markdown, rust, sql, svelte, tailwind, toml, typescript (with `tsc`, the official TypeScript 7 server), yaml. Which server serves which language is the implementation's choice unless this spec names one.
 - Named: typescript is `tsc` and markdown is `markdown-oxide`.
-- **Beyond the languages:** the `black` Python formatter, prettier (5.5), ESLint linting (5.6), and Supermaven completion (7.1). Every attached server is told the client supports file renames.
+- **Beyond the languages:** the `black` Python formatter, prettier (5.5), and ESLint linting (5.6). Every attached server is told the client supports file renames.
 - `Why:` `tsc` is the official TypeScript implementation, and the only server that tracks it: TypeScript 7 is the Go-native compiler, which speaks LSP itself (`tsc --lsp`), so the server is the compiler instead of a second program re-implementing its features against a bundled SDK. One server per buffer, as before: a second TypeScript server on one buffer duplicates every diagnostic.
 - The Mason half is `mason-org/mason.nvim`, its bridge to the built-in client is `mason-org/mason-lspconfig.nvim`, and `neovim/nvim-lspconfig` supplies the per-server `lsp/<name>.lua` configs. The bridge translates a server name to its Mason package and calls `vim.lsp.enable` for every installed server, so no server gets an `lspconfig.setup` call and nothing else enables one; installing them belongs to the tool installer above. `vim.lsp.enable` is only ever handed a language server: nvim-lspconfig also ships `lsp/stylua.lua` and `lsp/oxfmt.lua` for two of the formatters the shared list installs, and enabling those would attach a second, formatting client to the buffers 5.5 and 5.6 own, so they stay out of the enable list. `lsp/oxlint.lua` is not one of those exceptions: the oxc project's own editor setup is that server (`oxlint --lsp`), and it is what 5.6's JavaScript-family linting runs on, so it is enabled.
 - The list is checked on every start, headless included. `--headless +qa` quits before that check runs, so a first headless start installs the plugins and no tool; a headless run that stays alive installs the same list an interactive one does.
@@ -352,7 +353,7 @@ A value below is decided today or marked as chosen in the step that introduces i
 - The insert-mode key table, with `keymap.preset = "none"` so no preset key arrives beside these: `<CR>` `accept`, `<C-space>` `show` then `show_documentation` / `hide_documentation`, `<C-j>` / `<C-k>` `select_next` / `select_prev`, `<Tab>` / `<S-Tab>` `snippet_forward` / `snippet_backward` first and `select_next` / `select_prev` after them, every one ending in `fallback` so an unhandled key keeps its built-in meaning. Those six are the plugin's own buffer-local insert-mode maps, applied on `InsertEnter`; none is a global map and none is written by this config.
 - The command line is `cmdline.enabled` with `cmdline.completion.ghost_text.enabled` on, and `cmdline.keymap.preset = "none"` carrying `<C-j>` `show` then `select_next` and `<C-k>` `show` then `select_prev`. Documentation opens with no delay because selection triggers it: with nothing preselected, `<C-space>` has no item to describe until `<C-j>` / `<C-k>` or a completed item selects one, and thereafter it toggles the window.
 - The ghost text is delivered, which is what the pin buys: 2.0 draws it into `vim._core.ui2`'s command-line buffer, so typing `:e ` plus a fragment renders the rest of the first match on the built-in command line before any key is pressed — a pty run of `:e zz` painted the row `:e zzalpha.txt` with no menu open, blink's cmdline ghost-text state open and `zzalpha.txt` its selected item, where the same run at `v1.10.2` painted `:e zz` with that state closed. `<C-j>` / `<C-k>` keep working on top of it: each opens the menu, and cycling moves the selection into the command line past that ghost text.
-- 2.0's Rust fuzzy matcher is a separate build, not something `vim.pack` produces: this tree has none, so startup prints blink's two warnings ("Rust fuzzy matcher not available, falling back to Lua implementation.") and the Lua matcher runs. Building the matcher where one is wanted is `:BlinkCmp build`, and it leaves the pinned revisions as the lockfile records them.
+- 2.0's Rust fuzzy matcher is a separate library keyed to the checkout revision: it is built from source when the matching library is absent, so startup uses the Rust matcher, with the Lua matcher only as fallback when a build is unavailable. `:BlinkCmp build` remains the manual rebuild command and leaves the pinned revisions as the lockfile records them.
 - `Why:` `preselect = false` with `auto_insert = true` means typing never gets stuck on an unwanted first candidate.
 
 ### 5.5 Formatting
@@ -489,23 +490,18 @@ A value below is decided today or marked as chosen in the step that introduces i
 
 ### 7.1 Inline completion
 
-- Supermaven, accept with `kk` in insert mode, logging off. Its suggestion highlight is deliberately `Comment`, so ghost text stays quiet.
-- The plugin is `supermaven-inc/supermaven-nvim`, added with no version pin: the add resolves to the default branch tip, and 1.1's lockfile records the revision this tree was built at, `07d20fc`, which is what a rebuild reproduces.
-- Accept is the plugin's own `keymaps.accept_suggestion = "kk"`, a global insert-mode map it writes. `kk` is none of 1.3's escape keys, so those stay their own: measured, `kk` resolves to the plugin's accept callback and `jk`, `kj`, `jj` to `<Esc>`. `Why:` `kk` sits under the left hand and leaves the escape keys alone.
-- Logging off is `log_level = "off"`, so the plugin writes no log.
-- The quiet grey of the ghost text is not a colour of the plugin's, and no option of its decides it. At this revision the inlay draws with the highlight group `Comment` until its own `color.suggestion_color` and `color.cterm` are given, which would switch it to `SupermavenSuggestion` and write that group itself on `VimEnter` and on every `ColorScheme` — after the colorscheme, where it would beat 2.1. `color` is left unset, so 2.1's `SupermavenSuggestion = { link = "Comment" }` is the one definition of that name and no autocmd rewrites it; measured with the link resolved, it is `Comment`'s own `#9399b2` italic, the same group the ghost text is drawn in.
-- The base configuration sets the same two options and no `color` of its own, taking the same `Comment` link from its palette overrides; this step matches it option for option.
-- `Verify:` `:verbose map kk` in insert mode.
+- No inline-completion plugin is currently enabled. Supermaven is temporarily removed so its startup-time binary discovery cannot prevent subsequent plugin modules from loading.
+- `Verify:` a headless startup reports no errors, does not load `supermaven-nvim`, and loads every module under `lua/plugins/`.
 
 ### 7.2 One ghost-text source
 
-- Exactly one ghost text source at a time — Supermaven — and no AI source in the completion menu. Two overlapping ghost texts is a known annoyance; do not add a second source without a step.
-- Measured on a running instance, the rule holds: Supermaven's inline suggestion is the only ghost-text suggestion drawn into a buffer — 5.3's LSP inlay hints are annotations, not suggestions — while blink's `completion.ghost_text.enabled` reads `false` in insert mode and `true` under `cmdline`, which draws into the command line rather than into a buffer. The menu carries no AI source either — insert `sources.default` is `lsp`, `path`, `snippets` and `buffer`, the registered providers are those four plus `omni` and `cmdline`, and Supermaven's nvim-cmp source is never registered because nvim-cmp is not installed (`cmp` unloadable, `supermaven-nvim.cmp` unloaded at startup).
+- At most one buffer ghost-text source may be enabled at a time, with no AI source in the completion menu. Currently no buffer ghost-text source is enabled. Two overlapping ghost texts is a known annoyance; do not add a second source without a step.
+- blink's `completion.ghost_text.enabled` remains `false` in insert mode and `true` under `cmdline`, which draws into the command line rather than into a buffer. The menu carries no AI source: insert `sources.default` is `lsp`, `path`, `snippets` and `buffer`, and the registered providers are those four plus `omni` and `cmdline`.
 
 ### 7.3 Agent clients
 
-- No Copilot-compatible agent client runs inside Neovim; the agent lives in its own terminal. One added by a step must not collide with `kk` (7.1) or `kj` / `jk` / `jj` (1.3).
-- Measured, nothing Copilot-compatible is installed or running: `site/pack/core/opt` holds the 30 registered packs and none is copilot, codeium or avante, all 30 are active on the `runtimepath`, Mason's 22 packages hold no agent client, and no `:Copilot` / `:Codeium` / `:Avante` command exists. The insert-mode keys such a client would want are mostly claimed already: `maparg` reads `kk` as Supermaven's accept callback, `jk` / `kj` / `jj` as `<Esc>`, blink's buffer-local maps take `<C-j>`, `<C-k>`, `<C-space>`, `<CR>`, `<Tab>` and `<S-Tab>`, and Supermaven's globals hold `<C-]>` and `<C-j>` — the latter shadowed by blink's buffer-local `<C-j>` in a file buffer. `<leader>` carries no insert-mode mapping, so a space-prefixed key is the free surface.
+- No Copilot-compatible agent client runs inside Neovim; the agent lives in its own terminal. One added by a step must not collide with `kj` / `jk` / `jj` (1.3).
+- Nothing Copilot-compatible is active: the registered pack set contains no copilot, codeium or avante plugin, Mason's 22 packages hold no agent client, and no `:Copilot` / `:Codeium` / `:Avante` command exists. The insert-mode keys such a client would want are mostly claimed already: `maparg` reads `jk` / `kj` / `jj` as `<Esc>`, and blink's buffer-local maps take `<C-j>`, `<C-k>`, `<C-space>`, `<CR>`, `<Tab>` and `<S-Tab>`. `<leader>` carries no insert-mode mapping, so a space-prefixed key is the free surface.
 
 ## 8. Agentic coding workflow
 

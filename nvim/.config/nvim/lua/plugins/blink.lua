@@ -7,12 +7,22 @@ vim.pack.add {
   { src = "https://github.com/Saghen/blink.cmp", version = "main" },
 }
 
+-- SPEC.md 5.4: the Rust fuzzy matcher is a native library keyed to the checkout revision. This is
+-- blink's documented vim.pack build path; when the matching library already exists, it returns
+-- without running cargo.
+local cmp = require "blink.cmp"
+
+local built, build_err = cmp.build():pwait(120000)
+if not built then
+  vim.notify("blink.cmp native library build failed: " .. tostring(build_err), vim.log.levels.ERROR)
+end
+
 -- SPEC.md 5.4: the kind icons are codicons. 2.2's app-wide vocabulary already holds them, so the menu
 -- reads that table instead of a Nerd Font set of its own: `appearance.kind_icons` is the option, one
 -- glyph per LSP completion kind, and a kind the table leaves out falls back to the plugin's own glyph.
 local icons = require "config.user.icons"
 
-require("blink.cmp").setup {
+cmp.setup {
   appearance = { kind_icons = icons.kind },
 
   completion = {

@@ -1,26 +1,6 @@
--- SPEC.md 3.1: files are found through fff; vim.pack records the revision (1.1).
+-- SPEC.md 3.1: files are found through fff; vim.pack records the revision (1.1). Its native library
+-- setup hook lives in config.autocmds, before any plugin adds itself, so a fresh install is covered.
 vim.pack.add { { src = "https://github.com/dmtrKovalenko/fff.nvim" } }
-
--- fff searches through a Rust library built beside the plugin, so the install is not a checkout alone.
--- vim.pack has no build hook: download the prebuilt library (cargo builds it only if that fails) when
--- the plugin arrives or moves, so a fresh machine works once the pending install is confirmed (1.1).
--- The named group clears on reload, so :restart never stacks a second copy of this hook.
-local group = vim.api.nvim_create_augroup("NvimSpecPackBuild", { clear = true })
-
-vim.api.nvim_create_autocmd("PackChanged", {
-  group = group,
-  desc = "Build the file finder's native library on install and update",
-  callback = function(ev)
-    local kind = ev.data.kind
-    if ev.data.spec.name ~= "fff.nvim" or (kind ~= "install" and kind ~= "update") then
-      return
-    end
-    if not ev.data.active then
-      vim.cmd.packadd "fff.nvim"
-    end
-    require("fff.download").download_or_build_binary()
-  end,
-})
 
 -- SPEC.md 3.1: an 85% × 80% window, the preview on the right, the prompt at the bottom.
 -- The picker's chrome and internal keys reproduce the reference config in ~/.config/nvim; the prompt

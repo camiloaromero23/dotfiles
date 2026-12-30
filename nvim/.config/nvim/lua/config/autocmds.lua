@@ -1,3 +1,31 @@
+-- SPEC.md 1.5 / 3.1: fff.nvim's native library is fetched by its PackChanged hook. This autocmd must
+-- exist before the plugin loop runs: vim.pack emits install events during the first vim.pack.add, so
+-- a hook declared inside fff.lua is too late for the checkout that install created.
+local pack_build = vim.api.nvim_create_augroup('PackNativeLibraries', { clear = true })
+
+vim.api.nvim_create_autocmd('PackChanged', {
+  group = pack_build,
+  desc = "Fetch the file finder's native library on install and update",
+  callback = function(ev)
+    if ev.data.spec.name ~= 'fff.nvim' then
+      return
+    end
+    local kind = ev.data.kind
+    if kind ~= 'install' and kind ~= 'update' then
+      return
+    end
+    if not ev.data.active then
+      pcall(vim.cmd.packadd, 'fff.nvim')
+    end
+    local ok, err = pcall(function()
+      require('fff.download').download_or_build_binary()
+    end)
+    if not ok then
+      vim.notify('fff.nvim native library setup failed: ' .. tostring(err), vim.log.levels.ERROR)
+    end
+  end,
+})
+
 -- SPEC.md 1.5: the first custom autocmd group refreshes code lenses for markdown buffers only.
 local group = vim.api.nvim_create_augroup('MarkdownCodeLens', { clear = true })
 
