@@ -74,8 +74,6 @@ local settings: OmniWMSettings = {
         },
         {
             assignToWorkspace = "6",
-            axRole = "AXWindow",
-            axSubrole = "AXStandardWindow",
             bundleId = "com.microsoft.Outlook",
             id = "D42422F5-F1C7-4B6F-AA66-DBE679BF188A",
         },
